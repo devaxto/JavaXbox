@@ -15,8 +15,10 @@ void FabricFinalizeVersionInfo(
         target.loaderVersion + L"\\fabric-loader-" + target.loaderVersion + L".jar";
 
     if (info.mainClass.empty()) info.mainClass = L"net.fabricmc.loader.impl.launch.knot.KnotClient";
-    info.extraJvmArgs.clear();
-    info.extraGameArgs.clear();
+    if (target.targetId != L"1.8.9-fabric-0.20.1") {
+        info.extraJvmArgs.clear();
+        info.extraGameArgs.clear();
+    }
 
     if (GetFileAttributesW(packagedLoaderJar.c_str()) != INVALID_FILE_ATTRIBUTES) {
         info.loaderJar = packagedLoaderJar;

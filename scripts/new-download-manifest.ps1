@@ -675,7 +675,8 @@ $gameArgs = [System.Collections.Generic.List[string]]::new()
 if ($oneClient) {
     $launchVersion = $oneClient.launchVersion
     $jvmArgs.AddRange([string[]]$oneClient.jvmArgs)
-    $gameArgs.AddRange([string[]]@("--userProperties", "{}", "--userType", "msa"))
+    # Minecraft 1.8.9 calls the authenticated session type "mojang".
+    $gameArgs.AddRange([string[]]@("--userProperties", "{}", "--userType", "mojang"))
 } elseif ($Loader -eq "soar") {
     $mainClass = "net.minecraft.launchwrapper.Launch"
     $launchVersion = "$MinecraftVersion-soar-$LoaderVersion"

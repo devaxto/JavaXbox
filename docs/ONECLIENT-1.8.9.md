@@ -28,7 +28,7 @@ I file sono scaricati dai CDN di origine e verificati per dimensione e SHA-1. Co
 .\scripts\tests\test-oneclient-remap.ps1 -DependencyDir staging/cache/oneclient -JavaHome $env:JAVA_HOME
 ```
 
-Per l'APPX, Bandit riutilizza il suo Java corrente quando è Java 25. Quando il Java corrente ha una major diversa, Bandit può includere un JDK 25 separato con le proprie patch `java.base`, ZipFS e AWT. Fabric Loader 0.20.1 usa gli overload ZipFS con `AccessMode`. La patch per quella versione mantiene le relative firme e il modo di sola lettura di Java 25. Le patch dei loader precedenti seguono il percorso preesistente.
+Per l'APPX, Bandit riutilizza il suo Java corrente quando è Java 25. Quando il Java corrente ha una major diversa, Bandit può includere un JDK 25 separato con le proprie patch `java.base`, ZipFS e AWT. Fabric Loader 0.20.1 usa gli overload ZipFS con `AccessMode`. La patch per quella versione mantiene le relative firme e il modo di sola lettura di Java 25. Le patch dei loader precedenti seguono il percorso preesistente. Minecraft 1.8.9 usa l'etichetta di sessione `mojang` per il token emesso dopo il login Microsoft.
 
 ## Blocchi osservati
 
