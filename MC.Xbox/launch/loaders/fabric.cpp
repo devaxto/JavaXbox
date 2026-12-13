@@ -16,7 +16,10 @@ static bool OneClientSkipModFile(const std::wstring& fileName) {
         lower.find(L"spark-") != std::wstring::npos ||
         lower.find(L"polyblur") != std::wstring::npos ||
         lower.find(L"legacyguiblur") != std::wstring::npos ||
-        lower.find(L"screencapper") != std::wstring::npos;
+        lower.find(L"screencapper") != std::wstring::npos ||
+        lower.find(L"oneconfig") != std::wstring::npos ||
+        lower.find(L"polycompose") != std::wstring::npos ||
+        lower.find(L"polydium") != std::wstring::npos;
 }
 
 static void PurgeOneClientSkippedStagedMods(const std::wstring& modsDir) {

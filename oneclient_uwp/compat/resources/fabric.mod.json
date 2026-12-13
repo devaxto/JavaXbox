@@ -18,6 +18,14 @@
     "java": ">=25"
   },
   "breaks": {
-    "windows-priority-boost": "*"
+    "windows-priority-boost": "*",
+    "polyplus": "*",
+    "spark": "*",
+    "polyblur": "*",
+    "blur": "*",
+    "screencapper": "*",
+    "oneconfig": "*",
+    "polycompose": "*",
+    "polydium": "*"
   }
 }

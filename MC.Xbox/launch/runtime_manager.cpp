@@ -1584,7 +1584,7 @@ bool PrepareTargetNativeDir(
         ? (L"nativeVersion=28-soar-fastrender\nmanifest=" + FileStamp(manifestPath) +
            L"\nlwjgl2=" + FileStamp(soarLwjglShim) + L"\n")
         : oneClientTarget
-            ? (L"nativeVersion=3-oneclient-pylon-sdl\nmanifest=" + FileStamp(manifestPath) +
+            ? (L"nativeVersion=4-oneclient-pylon-sdl\nmanifest=" + FileStamp(manifestPath) +
                L"\nglfw=" + FileStamp(packageNativesDir + L"\\glfw.dll") + L"\n" +
                L"sdl3=" + FileStamp(sdl3Dll) + L"\n" +
                L"pylon=" + FileStamp(pylonJar) + L"\n")
@@ -1604,8 +1604,7 @@ bool PrepareTargetNativeDir(
                 GetFileAttributesW((nativeDir + L"\\lwjgl_opengl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
                 GetFileAttributesW((nativeDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
                 GetFileAttributesW((nativeDir + L"\\SDL3.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-                GetFileAttributesW((nativeDir + L"\\jemalloc.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-                GetFileAttributesW((nativeDir + L"\\jnidispatch.dll").c_str()) != INVALID_FILE_ATTRIBUTES) {
+                GetFileAttributesW((nativeDir + L"\\jemalloc.dll").c_str()) != INVALID_FILE_ATTRIBUTES) {
                 return true;
             }
         } else if (
@@ -1703,7 +1702,19 @@ bool PrepareTargetNativeDir(
         CopyFileW((packageNativesDir + L"\\glfw.dll").c_str(), (nativeDir + L"\\glfw.dll").c_str(), FALSE);
         CopyFileIfNeeded(packageNativesDir + L"\\jemalloc.dll", nativeDir + L"\\jemalloc.dll");
         CopyFileIfNeeded(packageNativesDir + L"\\mouse_support.dll", nativeDir + L"\\mouse_support.dll");
-        CopyFileIfNeeded(packageNativesDir + L"\\jnidispatch.dll", nativeDir + L"\\jnidispatch.dll");
+        // Minecraft 1.8.9 uses JNA 3.4 (oshi). The packaged jnidispatch is JNA 5 and
+        // native-aborts when those classes load it. Keep the 3.4 extract only.
+        DeleteFileW((nativeDir + L"\\jnidispatch.dll").c_str());
+        extractedJna = false;
+        for (const std::wstring& jar : jnaJars) {
+            const std::wstring lowerJar = ToLowerW(jar);
+            if (lowerJar.find(L"jna-5.") != std::wstring::npos ||
+                lowerJar.find(L"jna-4.") != std::wstring::npos) {
+                WriteLogF(L"Skipping JNA 4/5 native jar for OneClient: %s", jar.c_str());
+                continue;
+            }
+            extractedJna = ExtractDllsFromJar(jar, nativeDir, true) || extractedJna;
+        }
         CopyFileAlways(sdl3Dll, nativeDir + L"\\SDL3.dll");
         if (GetFileAttributesW((nativeDir + L"\\OpenAL64.dll").c_str()) != INVALID_FILE_ATTRIBUTES ||
             GetFileAttributesW((nativeDir + L"\\OpenAL32.dll").c_str()) != INVALID_FILE_ATTRIBUTES ||
@@ -1719,8 +1730,7 @@ bool PrepareTargetNativeDir(
             GetFileAttributesW((nativeDir + L"\\lwjgl_opengl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
             GetFileAttributesW((nativeDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
             GetFileAttributesW((nativeDir + L"\\SDL3.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-            GetFileAttributesW((nativeDir + L"\\jemalloc.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-            GetFileAttributesW((nativeDir + L"\\jnidispatch.dll").c_str()) != INVALID_FILE_ATTRIBUTES;
+            GetFileAttributesW((nativeDir + L"\\jemalloc.dll").c_str()) != INVALID_FILE_ATTRIBUTES;
         if (ready) {
             WriteTextFile(markerPath, marker);
         } else {

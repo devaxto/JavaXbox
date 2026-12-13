@@ -1147,6 +1147,10 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
         SetEnvironmentVariableW(L"SDL_AUDIODRIVER", L"dummy");
         SetEnvironmentVariableW(L"SDL_AUDIO_DRIVER", L"dummy");
         SetEnvironmentVariableW(L"ALSOFT_DRIVERS", L"null");
+        SetEnvironmentVariableW(L"SDL_JOYSTICK_HIDAPI", L"0");
+        SetEnvironmentVariableW(L"SDL_XINPUT_ENABLED", L"0");
+        SetEnvironmentVariableW(L"SDL_DIRECTINPUT_ENABLED", L"0");
+        SetEnvironmentVariableW(L"SDL_JOYSTICK_RAWINPUT", L"0");
         SetEnvironmentVariableW(L"MC_LEGACY_OPENGL_CONTEXT", L"1");
         SetEnvironmentVariableW(L"MC_OPENGL_BASE_CONTEXT", L"1");
         const std::wstring banditSdl3 = nativesDir + L"\\SDL3.dll";
@@ -1462,10 +1466,15 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     }
     vmOptionStorage.push_back("-Djava.io.tmpdir=" + w2a(fwd(jnaTmpDir)));
     vmOptionStorage.push_back("-Djna.tmpdir=" + w2a(fwd(jnaTmpDir)));
-    vmOptionStorage.push_back("-Djna.nosys=true");
-    vmOptionStorage.push_back("-Djna.nounpack=true");
-    vmOptionStorage.push_back("-Djna.boot.library.name=jnidispatch");
-    vmOptionStorage.push_back("-Djna.boot.library.path=" + w2a(fwd(nativesDir)));
+    if (oneClientLoader) {
+        // 1.8.9 oshi uses JNA 3.4. Forcing the packaged JNA 5 jnidispatch native-aborts.
+        WriteLog(L"OneClient: JNA unpacks 3.4 from the game jar (no JNA 5 boot library)");
+    } else {
+        vmOptionStorage.push_back("-Djna.nosys=true");
+        vmOptionStorage.push_back("-Djna.nounpack=true");
+        vmOptionStorage.push_back("-Djna.boot.library.name=jnidispatch");
+        vmOptionStorage.push_back("-Djna.boot.library.path=" + w2a(fwd(nativesDir)));
+    }
     vmOptionStorage.push_back("-Djava.library.path=" + w2a(fwd(lwjglNativeDir)));
     vmOptionStorage.push_back("-Dorg.lwjgl.librarypath=" + w2a(fwd(lwjglNativeDir)));
     if (VerboseLoggingEnabled()) {
@@ -1481,23 +1490,7 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
         }
         // Desktop OpenAL from Pylon hangs or kills UWP. Fail the link in Java so SoundManager disables audio.
         vmOptionStorage.push_back("-Dorg.lwjgl.openal.libname=openal-uwp-disabled");
-        WriteLog(L"OneClient: skipping GLFW libname; Pylon uses SDL. OpenAL disabled.");
-        std::wstring graphicsRuntime = GetEnvVarString(L"MC_GRAPHICS_RUNTIME");
-        if (graphicsRuntime.empty()) {
-            graphicsRuntime = L"mesa";
-        }
-        const std::wstring packagedOpenGl = packageDir + L"\\graphics\\" + graphicsRuntime + L"\\opengl32.dll";
-        const std::wstring localOpenGl = exeDir + L"\\graphics\\" + graphicsRuntime + L"\\opengl32.dll";
-        const std::wstring selectedOpenGl =
-            GetFileAttributesW(packagedOpenGl.c_str()) != INVALID_FILE_ATTRIBUTES
-                ? packagedOpenGl
-                : localOpenGl;
-        if (GetFileAttributesW(selectedOpenGl.c_str()) != INVALID_FILE_ATTRIBUTES) {
-            vmOptionStorage.push_back("-Dorg.lwjgl.opengl.libname=" + w2a(fwd(selectedOpenGl)));
-            WriteLogF(L"LWJGL OpenGL library forced: %s", selectedOpenGl.c_str());
-        } else {
-            WriteLogF(L"LWJGL OpenGL library override missing: %s", selectedOpenGl.c_str());
-        }
+        WriteLog(L"OneClient: Pylon loads GL through SDL_GL_GetProcAddress. Skipping a second Mesa opengl32 load.");
     } else if (loaderId != LoaderId::Soar) {
         vmOptionStorage.push_back("-Dorg.lwjgl.glfw.libname=" + w2a(fwd(lwjglGlfwDll)));
         WriteLogF(L"LWJGL GLFW library forced: %s", lwjglGlfwDll.c_str());

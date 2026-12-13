@@ -167,7 +167,9 @@ static bool BanditVideoInit(SDL_VideoDevice *device)
 
 static void BanditVideoQuit(SDL_VideoDevice *device)
 {
-    glfwTerminate();
+    /* Do not glfwTerminate: Mesa already owns the CoreWindow swapchain. Tearing
+     * it down while the JVM is still running native-kills the UWP process. */
+    (void)device;
 }
 
 static bool BanditCreateWindow(SDL_VideoDevice *device, SDL_Window *window, SDL_PropertiesID props)
@@ -383,7 +385,8 @@ static bool BanditMakeCurrent(SDL_VideoDevice *device, SDL_Window *window, SDL_G
 
 static bool BanditDestroyGl(SDL_VideoDevice *device, SDL_GLContext context)
 {
-    if (glfwGetCurrentContext() == glfw_window) glfwMakeContextCurrent(NULL);
+    (void)device;
+    (void)context;
     return true;
 }
 

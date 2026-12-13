@@ -69,7 +69,7 @@ Il manifesto `runtime/manifests/1.8.9-fabric-0.20.1.tsv` elenca client, asset, l
 - mette le mod OneClient in `LocalState/runtime/oneclient-mods` (senza toccare le mods dell'utente)
 - le passa a Fabric con `-Dfabric.addMods`
 - copia il resource pack nella cartella del profilo
-- esclude `WindowsPriorityBoost`, PolyPlus (EOS/XAudio), Spark (profiler nativo), PolyBlur / LegacyGuiBlur (shader Mesa) e Screencapper
+- esclude `WindowsPriorityBoost`, PolyPlus, Spark, PolyBlur / LegacyGuiBlur, Screencapper, OneConfig, PolyCompose e Polydium (nativi / overlay / Sodium che abortiscono su UWP)
 
 Gli altri profili restano invariati.
 
@@ -85,6 +85,9 @@ Gli altri profili restano invariati.
 | PolyBlur / LegacyGuiBlur | Escluse | Post-shader che su Mesa/D3D12 hanno già ucciso Soar. |
 | Screencapper | Esclusa | Cattura schermo desktop / AWT. |
 | OpenAL desktop | Rimosso dal JAR e dai nativi | Stesso fail-fast di Soar. L'audio di 1.8.9 resta muto su UWP. |
+| JNA 5 `jnidispatch` | Non usato | 1.8.9 / oshi è JNA 3.4. Il JNA 5 del package abortisce il processo. |
+| OneConfig / PolyCompose | Esclusi | Overlay e `lwjgl-stb` nativi. Si possono riabilitare dopo un boot stabile. |
+| Polydium | Escluso | Renderer extra su Mesa/D3D12. |
 | Mixin Yarn del controller Bandit | Non usati | 1.8.9 Ornithe usa Calamus `net/minecraft/unmapped/C_*`, non Yarn. |
 
 ## Verifiche
@@ -93,6 +96,6 @@ Gli altri profili restano invariati.
 | --- | --- |
 | Cloud Linux | Lockfile e catalogo. Download e remapping Java 25 / Calamus quando il JDK 25 è presente. I manifest Soar e Fabric moderni non vengono toccati. |
 | GitHub Actions Windows | Il workflow [OneClient x64](../.github/workflows/oneclient-x64.yml) ripete lockfile, download, remapping, test crash, compilazione APPX x64 e presenza di GLFW, SDL3, loader 0.20.1 e compat mod. Non avvia Minecraft. |
-| Xbox Series S/X fisica | Login Microsoft reale, contesto Mesa sul CoreWindow, mapping GameInput, overlay OneConfig/PolyCompose, transizioni menu/gioco. PolyPlus/EOS e audio 1.8.9 restano fuori da questo taglio. |
+| Xbox Series S/X fisica | Login Microsoft reale, contesto Mesa sul CoreWindow, mapping GameInput, transizioni menu/gioco. Overlay OneConfig, audio e PolyPlus restano fuori da questo taglio. |
 
 [Bandit Launcher e licenza](../LICENSE) © veroxsity / BanditVault. Le dipendenze restano sotto le proprie licenze. [Fabric Loader](https://github.com/FabricMC/fabric-loader/tree/0.20.1) | [Pylon](https://github.com/notdevcody/pylon/tree/v0.3.3) | [Legacy LWJGL3](https://modrinth.com/mod/moehreag-legacy-lwjgl3/version/1.2.11%2B1.8.9) | [OneClient / Polyfrost](https://polyfrost.org/projects/oneclient)
