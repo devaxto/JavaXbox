@@ -637,6 +637,40 @@ function Ensure-FabricLoaderJar {
 
     $loaderRelative = "net\fabricmc\fabric-loader\$LoaderVersion\fabric-loader-$LoaderVersion.jar"
     $loaderSrc = Join-Path $gameDir "libraries\$loaderRelative"
+    $loaderDst = Join-Path $pkg "runtime\libraries\$loaderRelative"
+    Ensure-Dir (Split-Path $loaderDst -Parent)
+
+    if ($oneClientTarget -and $LoaderVersion -eq $oneClientTarget.loaderVersion) {
+        $lock = Get-Content -LiteralPath $oneClientLockPath -Raw | ConvertFrom-Json
+        $artifact = $lock.loaderLibraries | Where-Object { $_.coordinate -eq "net.fabricmc:fabric-loader:$LoaderVersion" }
+        if (-not $artifact) { throw "OneClient lock omits Fabric Loader $LoaderVersion." }
+
+        # Keep the original cache intact so repatching cannot carry forward replaced classes.
+        if (-not (Test-Path $loaderSrc) -or (Get-FileHash -LiteralPath $loaderSrc -Algorithm SHA1).Hash -ne $artifact.sha1) {
+            Ensure-Dir (Split-Path $loaderSrc -Parent)
+            $download = "$loaderSrc.download"
+            try {
+                Invoke-WebRequest -UseBasicParsing -Uri $artifact.url -OutFile $download -TimeoutSec 60
+                if ((Get-FileHash -LiteralPath $download -Algorithm SHA1).Hash -ne $artifact.sha1) {
+                    throw "OneClient Fabric Loader $LoaderVersion failed SHA-1 verification."
+                }
+                Move-Item -LiteralPath $download -Destination $loaderSrc -Force
+            } finally {
+                Remove-Item -LiteralPath $download -Force -ErrorAction SilentlyContinue
+            }
+        }
+
+        Copy-Item -LiteralPath $loaderSrc -Destination $loaderDst -Force
+        try {
+            & (Join-Path $root "scripts\patch-fabric.ps1") -LoaderVersion $LoaderVersion -LoaderPath $loaderDst
+        } catch {
+            Remove-Item -LiteralPath $loaderDst -Force -ErrorAction SilentlyContinue
+            throw
+        }
+        Write-Host "Packaged patched Fabric loader $LoaderVersion for OneClient"
+        return
+    }
+
     if (-not (Test-Path $loaderSrc)) {
         $loaderUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-loader/$LoaderVersion/fabric-loader-$LoaderVersion.jar"
         Write-Host "Downloading Fabric loader $LoaderVersion"
@@ -646,8 +680,6 @@ function Ensure-FabricLoaderJar {
 
     & (Join-Path $root "scripts\patch-fabric.ps1") -LoaderVersion $LoaderVersion
 
-    $loaderDst = Join-Path $pkg "runtime\libraries\$loaderRelative"
-    Ensure-Dir (Split-Path $loaderDst -Parent)
     Copy-Item $loaderSrc $loaderDst -Force
     Write-Host "Packaged patched Fabric loader $LoaderVersion"
 }

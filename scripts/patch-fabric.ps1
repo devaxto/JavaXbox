@@ -38,12 +38,15 @@ try {
 
 $exeSuffix = if ($env:OS -eq "Windows_NT") { ".exe" } else { "" }
 $jarExe = Join-Path $java "bin/jar$exeSuffix"
-$fileSystemPatch = if ($loaderVersion -eq "0.20.1") { "fabric-0.20.1/FileSystemUtil.java" } else { "FileSystemUtil.java" }
 $patchSources = @(
     (Join-Path $patch "LoaderUtil.java"),
-    (Join-Path $patch $fileSystemPatch),
     (Join-Path $patch "FabricLauncherBase.java")
 )
+# Fabric 0.20.1 relies on Java 25 ZipFS for shared read-only JARs.
+# Keep its AccessMode API and use Bandit's jdk.zipfs module patch on UWP.
+if ($loaderVersion -ne "0.20.1") {
+    $patchSources += Join-Path $patch "FileSystemUtil.java"
+}
 if ($hasTinyRemapperOutputConsumer) {
     $patchSources += @(
         (Join-Path $patch "FileSystemReference.java"),
