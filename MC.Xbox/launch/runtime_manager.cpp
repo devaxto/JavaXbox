@@ -1381,6 +1381,145 @@ static bool ExtractZipEntryDll(
     return ok;
 }
 
+bool RewriteOneClientPylonJar(const std::wstring& jarPath, const std::wstring& banditSdl3Path) {
+    if (jarPath.empty() || GetFileAttributesW(jarPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        return false;
+    }
+
+    std::vector<unsigned char> jarBytes;
+    if (!ReadBinaryFileLimited(jarPath, jarBytes, 32ull * 1024ull * 1024ull) || jarBytes.empty()) {
+        WriteLogF(L"Could not read Pylon jar for UWP rewrite: %s", jarPath.c_str());
+        return false;
+    }
+
+    std::vector<unsigned char> sdl3Bytes;
+    const bool haveBanditSdl3 =
+        !banditSdl3Path.empty() &&
+        ReadBinaryFileLimited(banditSdl3Path, sdl3Bytes, 16ull * 1024ull * 1024ull) &&
+        !sdl3Bytes.empty();
+    if (!haveBanditSdl3) {
+        WriteLogF(L"Bandit SDL3.dll missing for Pylon rewrite: %s", banditSdl3Path.c_str());
+    }
+
+    mz_zip_archive reader{};
+    if (!mz_zip_reader_init_mem(&reader, jarBytes.data(), jarBytes.size(), 0)) {
+        WriteLogF(L"Pylon jar is not a zip: %s", jarPath.c_str());
+        return false;
+    }
+
+    mz_zip_archive writer{};
+    if (!mz_zip_writer_init_heap(&writer, 0, jarBytes.size())) {
+        mz_zip_reader_end(&reader);
+        WriteLog(L"Could not allocate rewritten Pylon jar");
+        return false;
+    }
+
+    int skippedOpenAl = 0;
+    int skippedDesktopSdl = 0;
+    int replacedSdl = 0;
+    const mz_uint fileCount = mz_zip_reader_get_num_files(&reader);
+    for (mz_uint i = 0; i < fileCount; ++i) {
+        mz_zip_archive_file_stat st{};
+        if (!mz_zip_reader_file_stat(&reader, i, &st) || !st.m_filename[0]) continue;
+        if (st.m_is_directory) continue;
+
+        const std::string name = ToLowerAscii(st.m_filename);
+        const bool isOpenAl =
+            name.size() >= 10 &&
+            (name.rfind("openal.dll") == name.size() - 10 ||
+             name.find("/openal.dll") != std::string::npos ||
+             name.find("\\openal.dll") != std::string::npos);
+        const bool isSdl3 =
+            name.size() >= 9 &&
+            (name.rfind("sdl3.dll") == name.size() - 9 ||
+             name.find("/sdl3.dll") != std::string::npos ||
+             name.find("\\sdl3.dll") != std::string::npos);
+
+        if (isOpenAl) {
+            ++skippedOpenAl;
+            continue;
+        }
+        if (isSdl3) {
+            const bool windowsX64Sdl =
+                name.find("windows/x64/") != std::string::npos ||
+                name.find("windows\\x64\\") != std::string::npos;
+            if (windowsX64Sdl && haveBanditSdl3) {
+                if (!mz_zip_writer_add_mem(
+                        &writer,
+                        st.m_filename,
+                        sdl3Bytes.data(),
+                        sdl3Bytes.size(),
+                        MZ_BEST_SPEED)) {
+                    mz_zip_writer_end(&writer);
+                    mz_zip_reader_end(&reader);
+                    WriteLog(L"Failed to write Bandit SDL3 into Pylon jar");
+                    return false;
+                }
+                ++replacedSdl;
+            } else {
+                ++skippedDesktopSdl;
+            }
+            continue;
+        }
+
+        size_t outSize = 0;
+        void* p = mz_zip_reader_extract_to_heap(&reader, i, &outSize, 0);
+        if (!p) {
+            mz_zip_writer_end(&writer);
+            mz_zip_reader_end(&reader);
+            WriteLogF(L"Failed to copy %s while rewriting Pylon", a2w(st.m_filename).c_str());
+            return false;
+        }
+        const mz_bool added = mz_zip_writer_add_mem(
+            &writer,
+            st.m_filename,
+            p,
+            outSize,
+            MZ_BEST_SPEED);
+        mz_free(p);
+        if (!added) {
+            mz_zip_writer_end(&writer);
+            mz_zip_reader_end(&reader);
+            WriteLogF(L"Failed to add %s while rewriting Pylon", a2w(st.m_filename).c_str());
+            return false;
+        }
+    }
+
+    void* outBuf = nullptr;
+    size_t outSize = 0;
+    if (!mz_zip_writer_finalize_heap_archive(&writer, &outBuf, &outSize) || !outBuf || outSize == 0) {
+        mz_zip_writer_end(&writer);
+        mz_zip_reader_end(&reader);
+        WriteLog(L"Failed to finalize rewritten Pylon jar");
+        return false;
+    }
+
+    const std::wstring tmpPath = jarPath + L".uwp.tmp";
+    const bool wrote = WriteAllBytes(tmpPath, outBuf, outSize);
+    mz_free(outBuf);
+    mz_zip_writer_end(&writer);
+    mz_zip_reader_end(&reader);
+    if (!wrote) {
+        DeleteFileW(tmpPath.c_str());
+        WriteLogF(L"Failed to write rewritten Pylon jar %s", tmpPath.c_str());
+        return false;
+    }
+    if (!MoveFileExW(tmpPath.c_str(), jarPath.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+        DeleteFileW(tmpPath.c_str());
+        WriteLogF(L"Failed to replace Pylon jar after UWP rewrite err=%u", GetLastError());
+        return false;
+    }
+
+    WriteLogF(
+        L"Rewrote Pylon jar for UWP sdlReplaced=%d desktopSdlDropped=%d openAlDropped=%d haveBanditSdl3=%d path=%s",
+        replacedSdl,
+        skippedDesktopSdl,
+        skippedOpenAl,
+        haveBanditSdl3 ? 1 : 0,
+        jarPath.c_str());
+    return replacedSdl > 0 || skippedOpenAl > 0;
+}
+
 static std::wstring FindFirstMatchingFile(const std::wstring& dir, const std::wstring& pattern) {
     WIN32_FIND_DATAW fd = {};
     const HANDLE h = FindFirstFileW((dir + L"\\" + pattern).c_str(), &fd);
@@ -1445,7 +1584,7 @@ bool PrepareTargetNativeDir(
         ? (L"nativeVersion=28-soar-fastrender\nmanifest=" + FileStamp(manifestPath) +
            L"\nlwjgl2=" + FileStamp(soarLwjglShim) + L"\n")
         : oneClientTarget
-            ? (L"nativeVersion=2-oneclient-pylon-sdl\nmanifest=" + FileStamp(manifestPath) +
+            ? (L"nativeVersion=3-oneclient-pylon-sdl\nmanifest=" + FileStamp(manifestPath) +
                L"\nglfw=" + FileStamp(packageNativesDir + L"\\glfw.dll") + L"\n" +
                L"sdl3=" + FileStamp(sdl3Dll) + L"\n" +
                L"pylon=" + FileStamp(pylonJar) + L"\n")
@@ -1565,7 +1704,7 @@ bool PrepareTargetNativeDir(
         CopyFileIfNeeded(packageNativesDir + L"\\jemalloc.dll", nativeDir + L"\\jemalloc.dll");
         CopyFileIfNeeded(packageNativesDir + L"\\mouse_support.dll", nativeDir + L"\\mouse_support.dll");
         CopyFileIfNeeded(packageNativesDir + L"\\jnidispatch.dll", nativeDir + L"\\jnidispatch.dll");
-        CopyFileIfNeeded(sdl3Dll, nativeDir + L"\\SDL3.dll");
+        CopyFileAlways(sdl3Dll, nativeDir + L"\\SDL3.dll");
         if (GetFileAttributesW((nativeDir + L"\\OpenAL64.dll").c_str()) != INVALID_FILE_ATTRIBUTES ||
             GetFileAttributesW((nativeDir + L"\\OpenAL32.dll").c_str()) != INVALID_FILE_ATTRIBUTES ||
             GetFileAttributesW((nativeDir + L"\\OpenAL.dll").c_str()) != INVALID_FILE_ATTRIBUTES) {

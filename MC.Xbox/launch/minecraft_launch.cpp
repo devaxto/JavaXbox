@@ -1144,6 +1144,9 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
         loaderVersion == L"0.20.1";
     if (oneClientLoader) {
         SetEnvironmentVariableW(L"SDL_VIDEODRIVER", L"bandit");
+        SetEnvironmentVariableW(L"SDL_AUDIODRIVER", L"dummy");
+        SetEnvironmentVariableW(L"SDL_AUDIO_DRIVER", L"dummy");
+        SetEnvironmentVariableW(L"ALSOFT_DRIVERS", L"null");
         SetEnvironmentVariableW(L"MC_LEGACY_OPENGL_CONTEXT", L"1");
         SetEnvironmentVariableW(L"MC_OPENGL_BASE_CONTEXT", L"1");
         const std::wstring banditSdl3 = nativesDir + L"\\SDL3.dll";
@@ -1153,7 +1156,7 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
         } else {
             WriteLogF(L"OneClient: Bandit SDL3.dll missing at %s", banditSdl3.c_str());
         }
-        WriteLog(L"OneClient 1.8.9: SDL_VIDEODRIVER=bandit (Pylon on the GLFW CoreWindow)");
+        WriteLog(L"OneClient 1.8.9: SDL_VIDEODRIVER=bandit SDL_AUDIODRIVER=dummy (Pylon on the GLFW CoreWindow)");
     }
     if (soarLoader) {
         SetEnvironmentVariableW(L"MC_SOAR_SKIP_DOWNLOADS", L"1");

@@ -2,7 +2,7 @@
 
 Bandit Launcher include il profilo **OneClient 1.8.9 Ornithe**. Non è un launcher separato: usa lo stesso host UWP, lo stesso login Microsoft, lo stesso controllo del possesso di Minecraft Java e gli stessi download in `LocalState`.
 
-Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (LWJGL3 + SDL3) al posto di LWJGL2. Pylon include un `SDL3.dll` desktop Win32: su Xbox quello fa chiudere l'app. Bandit forza il proprio SDL3 CoreWindow (`SDL_VIDEODRIVER=bandit` e `org.lwjgl.sdl.libname`) e usa i JNI `lwjgl.dll` / `lwjgl_opengl.dll` di Pylon, non quelli di Legacy LWJGL3. OpenAL desktop di Pylon viene disabilitato.
+Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (LWJGL3 + SDL3) al posto di LWJGL2. Pylon include un `SDL3.dll` desktop Win32 e un `OpenAL.dll`: su Xbox quelli chiudono l'app. Bandit riscrive il JAR di Pylon in `LocalState` (SDL3 UWP al posto di quello desktop, OpenAL rimosso), forza `SDL_VIDEODRIVER=bandit`, `SDL_AUDIODRIVER=dummy` e `org.lwjgl.sdl.libname`, e usa i JNI `lwjgl.dll` / `lwjgl_opengl.dll` di Pylon, non quelli di Legacy LWJGL3. `SDL_GL_CreateContext` riusa il contesto Mesa già creato da `glfwCreateWindow`.
 
 ## Versioni bloccate
 
@@ -39,8 +39,8 @@ Per l'APPX, Bandit riutilizza il Java corrente se è già 25. Altrimenti include
 1. Pylon crea `Display` / `Keyboard` / `Mouse` con SDL3.
 2. Bandit imposta `SDL_DYNAMIC_API` e `-Dorg.lwjgl.sdl.libname` sul `SDL3.dll` UWP (driver `bandit`), che crea la finestra con `glfwCreateWindow`.
 3. Lo shim pubblica il CoreWindow, GameInput e EGL/Mesa.
-4. I JNI `lwjgl.dll` e `lwjgl_opengl.dll` vengono estratti dal JAR di Pylon. Lo `SDL3.dll` desktop nel JAR non viene caricato.
-5. OpenAL desktop di Pylon non viene caricato (`org.lwjgl.openal.libname` fittizio): su UWP `alcOpenDevice` può bloccare o uccidere il processo.
+4. I JNI `lwjgl.dll` e `lwjgl_opengl.dll` vengono estratti dal JAR di Pylon. Lo `SDL3.dll` dentro il JAR viene sostituito con il driver CoreWindow prima che LWJGL lo estragga.
+5. OpenAL desktop di Pylon viene tolto dal JAR e `org.lwjgl.openal.libname` è fittizio: su UWP `alcOpenDevice` può bloccare o uccidere il processo. SDL usa il driver audio `dummy`.
 
 ## Controlli Xbox (1.8.9)
 
@@ -69,7 +69,7 @@ Il manifesto `runtime/manifests/1.8.9-fabric-0.20.1.tsv` elenca client, asset, l
 - mette le mod OneClient in `LocalState/runtime/oneclient-mods` (senza toccare le mods dell'utente)
 - le passa a Fabric con `-Dfabric.addMods`
 - copia il resource pack nella cartella del profilo
-- esclude `WindowsPriorityBoost`
+- esclude `WindowsPriorityBoost`, PolyPlus (EOS/XAudio), Spark (profiler nativo), PolyBlur / LegacyGuiBlur (shader Mesa) e Screencapper
 
 Gli altri profili restano invariati.
 
@@ -78,10 +78,13 @@ Gli altri profili restano invariati.
 | Componente | Stato | Note |
 | --- | --- | --- |
 | Legacy LWJGL3 come mod Fabric | Non caricata | Duplica `org.lwjgl.*` con Pylon. I JNI usati sono quelli di Pylon. |
-| SDL3 desktop nel JAR Pylon | Non caricato | Win32; su UWP chiude Bandit. Sostituito dal driver CoreWindow. |
+| SDL3 desktop nel JAR Pylon | Sostituito | Win32; su UWP chiude Bandit. Il JAR in stage contiene il driver CoreWindow. |
 | WindowsPriorityBoost 1.0.0 | Esclusa | Priorità processo desktop / JNA 5.19. Il compat mod la `breaks`. |
-| PolyPlus 2.6.8 | Inclusa, da verificare su Xbox | Contiene `EOSSDK-Win64-Shipping.dll` e `xaudio2_9redist.dll`. |
-| OpenAL desktop | Rimosso dai nativi | Stesso fail-fast di Soar. L'audio di 1.8.9 può silenziarsi su UWP. |
+| PolyPlus 2.6.8 | Esclusa | `EOSSDK-Win64-Shipping.dll`, `xaudio2_9redist.dll`, rnnoise. Native crash su UWP. |
+| Spark | Esclusa | Profiler nativo Windows. |
+| PolyBlur / LegacyGuiBlur | Escluse | Post-shader che su Mesa/D3D12 hanno già ucciso Soar. |
+| Screencapper | Esclusa | Cattura schermo desktop / AWT. |
+| OpenAL desktop | Rimosso dal JAR e dai nativi | Stesso fail-fast di Soar. L'audio di 1.8.9 resta muto su UWP. |
 | Mixin Yarn del controller Bandit | Non usati | 1.8.9 Ornithe usa Calamus `net/minecraft/unmapped/C_*`, non Yarn. |
 
 ## Verifiche
@@ -90,6 +93,6 @@ Gli altri profili restano invariati.
 | --- | --- |
 | Cloud Linux | Lockfile e catalogo. Download e remapping Java 25 / Calamus quando il JDK 25 è presente. I manifest Soar e Fabric moderni non vengono toccati. |
 | GitHub Actions Windows | Il workflow [OneClient x64](../.github/workflows/oneclient-x64.yml) ripete lockfile, download, remapping, test crash, compilazione APPX x64 e presenza di GLFW, SDL3, loader 0.20.1 e compat mod. Non avvia Minecraft. |
-| Xbox Series S/X fisica | Login Microsoft reale, contesto Mesa sul CoreWindow, audio, mapping GameInput, overlay OneConfig/PolyCompose, EOS/XAudio di PolyPlus, transizioni menu/gioco. |
+| Xbox Series S/X fisica | Login Microsoft reale, contesto Mesa sul CoreWindow, mapping GameInput, overlay OneConfig/PolyCompose, transizioni menu/gioco. PolyPlus/EOS e audio 1.8.9 restano fuori da questo taglio. |
 
 [Bandit Launcher e licenza](../LICENSE) © veroxsity / BanditVault. Le dipendenze restano sotto le proprie licenze. [Fabric Loader](https://github.com/FabricMC/fabric-loader/tree/0.20.1) | [Pylon](https://github.com/notdevcody/pylon/tree/v0.3.3) | [Legacy LWJGL3](https://modrinth.com/mod/moehreag-legacy-lwjgl3/version/1.2.11%2B1.8.9) | [OneClient / Polyfrost](https://polyfrost.org/projects/oneclient)

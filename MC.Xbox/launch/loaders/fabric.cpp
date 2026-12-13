@@ -6,11 +6,52 @@
 #include "runtime_config.h"
 
 #include "launcher_common.h"
+#include "runtime_manager.h"
 
 static bool OneClientSkipModFile(const std::wstring& fileName) {
     const std::wstring lower = ToLowerW(fileName);
     return lower.find(L"windowspriorityboost") != std::wstring::npos ||
-        lower.find(L"legacy-lwjgl3") != std::wstring::npos;
+        lower.find(L"legacy-lwjgl3") != std::wstring::npos ||
+        lower.find(L"polyplus") != std::wstring::npos ||
+        lower.find(L"spark-") != std::wstring::npos ||
+        lower.find(L"polyblur") != std::wstring::npos ||
+        lower.find(L"legacyguiblur") != std::wstring::npos ||
+        lower.find(L"screencapper") != std::wstring::npos;
+}
+
+static void PurgeOneClientSkippedStagedMods(const std::wstring& modsDir) {
+    if (!DirectoryExists(modsDir)) return;
+    WIN32_FIND_DATAW fd = {};
+    const HANDLE h = FindFirstFileW((modsDir + L"\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        if (fd.cFileName[0] == L'.' && (fd.cFileName[1] == 0 || (fd.cFileName[1] == L'.' && fd.cFileName[2] == 0))) {
+            continue;
+        }
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        if (!OneClientSkipModFile(fd.cFileName)) continue;
+        const std::wstring path = modsDir + L"\\" + fd.cFileName;
+        if (DeleteFileW(path.c_str())) {
+            WriteLogF(L"Removed previously staged OneClient desktop-only mod: %s", fd.cFileName);
+        }
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+}
+
+static void RewriteStagedPylonJars(const std::wstring& modsDir, const std::wstring& packageDir) {
+    if (!DirectoryExists(modsDir)) return;
+    const std::wstring banditSdl3 = packageDir + L"\\natives\\oneclient\\SDL3.dll";
+    WIN32_FIND_DATAW fd = {};
+    const HANDLE h = FindFirstFileW((modsDir + L"\\pylon-*.jar").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        const std::wstring path = modsDir + L"\\" + fd.cFileName;
+        if (!RewriteOneClientPylonJar(path, banditSdl3)) {
+            WriteLogF(L"Pylon UWP rewrite failed: %s", path.c_str());
+        }
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
 }
 
 static void CopyOneClientDownloadedMods(const std::wstring& srcDir, const std::wstring& dstDir) {
@@ -83,6 +124,8 @@ void FabricBeforeLaunch(const LoaderPreLaunchContext& ctx) {
     const std::wstring stagedMods = ctx.exeDir + L"\\runtime\\oneclient-mods";
     if (DirectoryExists(downloadedMods)) {
         CopyOneClientDownloadedMods(downloadedMods, stagedMods);
+        PurgeOneClientSkippedStagedMods(stagedMods);
+        RewriteStagedPylonJars(stagedMods, ctx.packageDir);
         WriteLogF(L"Staged OneClient 1.8.9 Ornithe mods from %s", downloadedMods.c_str());
     } else {
         WriteLogF(L"OneClient mods have not been downloaded yet: %s", downloadedMods.c_str());

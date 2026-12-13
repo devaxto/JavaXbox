@@ -361,11 +361,12 @@ static SDL_FunctionPointer BanditGlProc(SDL_VideoDevice *device, const char *nam
 
 static SDL_GLContext BanditCreateGl(SDL_VideoDevice *device, SDL_Window *window)
 {
-    if (glfwGetCurrentContext()) {
-        SDL_SetError("The Bandit CoreWindow already has its OpenGL context");
-        return NULL;
+    /* glfwCreateWindow already owns the Mesa/D3D12 context. Pylon still
+     * calls SDL_GL_CreateContext; returning NULL here blacks the screen
+     * and kills the in-process JVM. Reuse the existing CoreWindow context. */
+    if (glfwGetCurrentContext() != glfw_window) {
+        glfwMakeContextCurrent(glfw_window);
     }
-    glfwMakeContextCurrent(glfw_window);
     if (glfwGetCurrentContext() != glfw_window) {
         SDL_SetError("Bandit could not make the CoreWindow GL context current");
         return NULL;

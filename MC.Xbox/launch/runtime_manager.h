@@ -92,6 +92,7 @@ bool PrepareTargetNativeDir(
     const std::wstring& packageDir,
     const std::wstring& targetId,
     std::wstring& nativeDir);
+bool RewriteOneClientPylonJar(const std::wstring& jarPath, const std::wstring& banditSdl3Path);
 bool Sha1File(const std::wstring& path, std::string* outHex);
 bool FileMatchesSha1(const std::wstring& path, const std::string& expectedSha1);
 bool DownloadUrlToFile(

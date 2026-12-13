@@ -247,7 +247,7 @@ These are the main areas still being worked on for the pre release:
 - Chunk loading can still be choppy on some older versions.
 - Some Java diagnostics may warn because the sandbox does not look like desktop Windows.
 - Legacy graphics and controller support are still being tuned.
-- OneClient 1.8.9 Ornithe is experimental. Overlay, audio, and PolyPlus EOS/XAudio still need a physical Xbox. See [docs/ONECLIENT-1.8.9.md](docs/ONECLIENT-1.8.9.md).
+- OneClient 1.8.9 Ornithe is experimental. Audio stays muted on UWP. PolyPlus, Spark, and blur mods are skipped because they native-crash Xbox. Overlay still needs a physical Xbox. See [docs/ONECLIENT-1.8.9.md](docs/ONECLIENT-1.8.9.md).
 
 ## Videos And Streaming
 
