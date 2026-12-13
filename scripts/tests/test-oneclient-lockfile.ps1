@@ -58,8 +58,8 @@ foreach ($relative in $requiredSources) {
     if ($relative -eq "MC.Xbox/launch/loaders/fabric.cpp" -and $text -notmatch "oneclient-mods") {
         throw "fabric.cpp does not stage OneClient mods."
     }
-    if ($relative -eq "MC.Xbox/launch/runtime_manager.cpp" -and $text -notmatch "windows/x64/org/lwjgl/lwjgl.dll") {
-        throw "runtime_manager.cpp does not extract Pylon LWJGL3 JNI."
+    if ($relative -eq "MC.Xbox/launch/runtime_manager.cpp" -and $text -notmatch "nativeVersion=5-oneclient-lwjgl2-shim") {
+        throw "runtime_manager.cpp does not install the LWJGL2 UWP shim for OneClient."
     }
     if ($relative -eq "oneclient_uwp/bandit_sdl_video.c" -and $text -notmatch "glfwGetGamepadState") {
         throw "The SDL driver does not map Xbox controls."

@@ -6,7 +6,7 @@ Notable changes to Bandit Launcher. Nightly packages are numbered by build revis
 
 ### OneClient 1.8.9 Ornithe
 
-**Bandit can launch the official OneClient 1.8.9 Fabric/Ornithe pack.** The catalog target downloads the locked Polyfrost bundle after Microsoft sign in and Minecraft ownership checks, remaps the 1.8.9 client with Calamus Intermediary Gen 2 and Fabric Loader 0.20.1, and runs it on Java 25. Pylon 0.3.3 stays as the LWJGL2 replacement. After Play, a native abort still closed Bandit (black screen). The SDL driver reuses the Mesa context, the staged Pylon jar no longer contains desktop SDL3/OpenAL, audio is dummy, and JNA 5 is not bound over the game's JNA 3.4. OneConfig, PolyCompose, Polydium, PolyPlus, Spark, blur, and Screencapper are skipped on UWP. Heap stays capped for Series S. Physical Xbox is still required to confirm a full boot.
+**Bandit can launch OneClient 1.8.9 Ornithe on the UWP host.** After Play, Pylon's desktop LWJGL3/SDL3 JNI still killed the process (black screen). This boot uses the same LWJGL2 CoreWindow shim as Soar, skips Pylon, and only stages OSL, Kotlin, and CrashPatch. Overlay mods stay off. Heap stays capped for Series S. Physical Xbox is still required to confirm a full boot.
 
 ## 2026-09-04
 

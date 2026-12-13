@@ -1143,24 +1143,9 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
         minecraftVersion == L"1.8.9" &&
         loaderVersion == L"0.20.1";
     if (oneClientLoader) {
-        SetEnvironmentVariableW(L"SDL_VIDEODRIVER", L"bandit");
-        SetEnvironmentVariableW(L"SDL_AUDIODRIVER", L"dummy");
-        SetEnvironmentVariableW(L"SDL_AUDIO_DRIVER", L"dummy");
-        SetEnvironmentVariableW(L"ALSOFT_DRIVERS", L"null");
-        SetEnvironmentVariableW(L"SDL_JOYSTICK_HIDAPI", L"0");
-        SetEnvironmentVariableW(L"SDL_XINPUT_ENABLED", L"0");
-        SetEnvironmentVariableW(L"SDL_DIRECTINPUT_ENABLED", L"0");
-        SetEnvironmentVariableW(L"SDL_JOYSTICK_RAWINPUT", L"0");
         SetEnvironmentVariableW(L"MC_LEGACY_OPENGL_CONTEXT", L"1");
         SetEnvironmentVariableW(L"MC_OPENGL_BASE_CONTEXT", L"1");
-        const std::wstring banditSdl3 = nativesDir + L"\\SDL3.dll";
-        if (GetFileAttributesW(banditSdl3.c_str()) != INVALID_FILE_ATTRIBUTES) {
-            SetEnvironmentVariableW(L"SDL_DYNAMIC_API", banditSdl3.c_str());
-            WriteLogF(L"OneClient: SDL_DYNAMIC_API=%s", banditSdl3.c_str());
-        } else {
-            WriteLogF(L"OneClient: Bandit SDL3.dll missing at %s", banditSdl3.c_str());
-        }
-        WriteLog(L"OneClient 1.8.9: SDL_VIDEODRIVER=bandit SDL_AUDIODRIVER=dummy (Pylon on the GLFW CoreWindow)");
+        WriteLog(L"OneClient 1.8.9: LWJGL2 UWP shim (Pylon/SDL3 skipped; org.lwjgl.sdl.libname unused)");
     }
     if (soarLoader) {
         SetEnvironmentVariableW(L"MC_SOAR_SKIP_DOWNLOADS", L"1");
@@ -1190,15 +1175,15 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
 
         EnsureSoarXboxPerfProfile(gameDir);
     }
-    const bool suppliedNativesReady = soarLoader
-        ? GetFileAttributesW((nativesDir + L"\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES
+    const bool suppliedNativesReady = (soarLoader || oneClientLoader)
+        ? GetFileAttributesW((nativesDir + L"\\lwjgl64.dll").c_str()) != INVALID_FILE_ATTRIBUTES
         : (GetFileAttributesW((nativesDir + L"\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
            GetFileAttributesW((nativesDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES);
-    const bool packagedNativesReady = soarLoader
+    const bool packagedNativesReady = (soarLoader || oneClientLoader)
         ? GetFileAttributesW((packageDir + L"\\runtime\\soar\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES
         : (GetFileAttributesW((packagedNativesDir + L"\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
            GetFileAttributesW((packagedNativesDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES);
-    const std::wstring lwjglNativeDir = soarLoader
+    const std::wstring lwjglNativeDir = (soarLoader || oneClientLoader)
         ? (suppliedNativesReady
             ? nativesDir
             : (GetFileAttributesW((packageDir + L"\\runtime\\soar\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES
@@ -1443,7 +1428,7 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     if (loaderId == LoaderId::Soar || oneClientLoader) {
         vmOptionStorage.push_back("-Djava.awt.headless=false");
         WriteLog(oneClientLoader
-            ? L"OneClient: java.awt.headless=false for Pylon/SDL Display"
+            ? L"OneClient: java.awt.headless=false for LWJGL2 Display"
             : L"Soar: java.awt.headless=false for LWJGL2 Display");
     } else {
         vmOptionStorage.push_back("-Djava.awt.headless=true");
@@ -1467,8 +1452,9 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     vmOptionStorage.push_back("-Djava.io.tmpdir=" + w2a(fwd(jnaTmpDir)));
     vmOptionStorage.push_back("-Djna.tmpdir=" + w2a(fwd(jnaTmpDir)));
     if (oneClientLoader) {
-        // 1.8.9 oshi uses JNA 3.4. Forcing the packaged JNA 5 jnidispatch native-aborts.
-        WriteLog(L"OneClient: JNA unpacks 3.4 from the game jar (no JNA 5 boot library)");
+        vmOptionStorage.push_back("-Djna.nosys=true");
+        vmOptionStorage.push_back("-Djna.nounpack=true");
+        WriteLog(L"OneClient: JNA native load disabled (oshi must not LoadLibrary Win32 jnidispatch)");
     } else {
         vmOptionStorage.push_back("-Djna.nosys=true");
         vmOptionStorage.push_back("-Djna.nounpack=true");
@@ -1483,14 +1469,7 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     }
     vmOptionStorage.push_back("-Dorg.lwjgl.system.SharedLibraryExtractDirectory=" + w2a(fwd(lwjglTmpDir)));
     if (oneClientLoader) {
-        const std::wstring banditSdl3 = lwjglNativeDir + L"\\SDL3.dll";
-        if (GetFileAttributesW(banditSdl3.c_str()) != INVALID_FILE_ATTRIBUTES) {
-            vmOptionStorage.push_back("-Dorg.lwjgl.sdl.libname=" + w2a(fwd(banditSdl3)));
-            WriteLogF(L"Pylon SDL library forced: %s", banditSdl3.c_str());
-        }
-        // Desktop OpenAL from Pylon hangs or kills UWP. Fail the link in Java so SoundManager disables audio.
-        vmOptionStorage.push_back("-Dorg.lwjgl.openal.libname=openal-uwp-disabled");
-        WriteLog(L"OneClient: Pylon loads GL through SDL_GL_GetProcAddress. Skipping a second Mesa opengl32 load.");
+        WriteLog(L"OneClient: skipping GLFW/SDL/OpenGL libname overrides; using lwjgl64.dll shim");
     } else if (loaderId != LoaderId::Soar) {
         vmOptionStorage.push_back("-Dorg.lwjgl.glfw.libname=" + w2a(fwd(lwjglGlfwDll)));
         WriteLogF(L"LWJGL GLFW library forced: %s", lwjglGlfwDll.c_str());

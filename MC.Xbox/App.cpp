@@ -823,7 +823,7 @@ public:
                 L"Launch failed",
                 versionInfo.loader == L"soar"
                     ? L"Soar natives could not be prepared. Check logs for LWJGL2 shim / OpenAL details."
-                    : L"OneClient natives could not be prepared. Check logs for GLFW, SDL3, and Legacy LWJGL3 details.",
+                    : L"OneClient natives could not be prepared. Check logs for the LWJGL2 UWP shim.",
                 1.0f);
             SleepWithAuthUi(failedRenderer, failedState, 6000);
             continue;

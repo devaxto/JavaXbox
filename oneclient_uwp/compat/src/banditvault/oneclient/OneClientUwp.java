@@ -8,7 +8,7 @@ public final class OneClientUwp implements ClientModInitializer {
         if (System.getenv("SDL_VIDEODRIVER") == null) {
             System.setProperty("sdl.videodriver", "bandit");
         }
-        System.out.println("[Bandit OneClient] UWP host active. Pylon uses Bandit SDL3 on the GLFW CoreWindow.");
-        System.out.println("[Bandit OneClient] Desktop natives skipped: OneConfig/PolyCompose/PolyPlus/Spark/blur/Polydium.");
+        System.out.println("[Bandit OneClient] UWP host active. 1.8.9 Display uses the LWJGL2 CoreWindow shim.");
+        System.out.println("[Bandit OneClient] Pylon/SDL3 and overlay mods are not loaded on Xbox.");
     }
 }

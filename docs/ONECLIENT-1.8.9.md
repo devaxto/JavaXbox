@@ -2,7 +2,7 @@
 
 Bandit Launcher include il profilo **OneClient 1.8.9 Ornithe**. Non è un launcher separato: usa lo stesso host UWP, lo stesso login Microsoft, lo stesso controllo del possesso di Minecraft Java e gli stessi download in `LocalState`.
 
-Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (LWJGL3 + SDL3) al posto di LWJGL2. Pylon include un `SDL3.dll` desktop Win32 e un `OpenAL.dll`: su Xbox quelli chiudono l'app. Bandit riscrive il JAR di Pylon in `LocalState` (SDL3 UWP al posto di quello desktop, OpenAL rimosso), forza `SDL_VIDEODRIVER=bandit`, `SDL_AUDIODRIVER=dummy` e `org.lwjgl.sdl.libname`, e usa i JNI `lwjgl.dll` / `lwjgl_opengl.dll` di Pylon, non quelli di Legacy LWJGL3. `SDL_GL_CreateContext` riusa il contesto Mesa già creato da `glfwCreateWindow`.
+Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (LWJGL3 + SDL3) sul desktop. Su Xbox i JNI Win32 di Pylon chiudono Bandit. Questo profilo avvia 1.8.9 Ornithe con lo **stesso shim LWJGL2 UWP di Soar** (`lwjgl64.dll`), senza caricare Pylon. Restano OSL, Kotlin e CrashPatch. Overlay OneConfig e le altre mod native restano fuori.
 
 ## Versioni bloccate
 
@@ -36,15 +36,14 @@ Per l'APPX, Bandit riutilizza il Java corrente se è già 25. Altrimenti include
 
 ## Percorso grafico e input
 
-1. Pylon crea `Display` / `Keyboard` / `Mouse` con SDL3.
-2. Bandit imposta `SDL_DYNAMIC_API` e `-Dorg.lwjgl.sdl.libname` sul `SDL3.dll` UWP (driver `bandit`), che crea la finestra con `glfwCreateWindow`.
-3. Lo shim pubblica il CoreWindow, GameInput e EGL/Mesa.
-4. I JNI `lwjgl.dll` e `lwjgl_opengl.dll` vengono estratti dal JAR di Pylon. Lo `SDL3.dll` dentro il JAR viene sostituito con il driver CoreWindow prima che LWJGL lo estragga.
-5. OpenAL desktop di Pylon viene tolto dal JAR e `org.lwjgl.openal.libname` è fittizio: su UWP `alcOpenDevice` può bloccare o uccidere il processo. SDL usa il driver audio `dummy`.
+1. Minecraft 1.8.9 chiama `org.lwjgl.opengl.Display` (LWJGL 2.9.4).
+2. Bandit mette `lwjgl64.dll` (shim CoreWindow, stesso di Soar) in `java.library.path`.
+3. Lo shim pubblica CoreWindow, GameInput e Mesa D3D12 in profilo compatibilità.
+4. Pylon non è caricato. OpenAL desktop non è caricato.
 
 ## Controlli Xbox (1.8.9)
 
-Il driver SDL mappa il gamepad GameInput dello shim sulle tastiera/mouse LWJGL2 di 1.8.9. Non usa i mixin Yarn del controller Fabric 1.20+.
+Il mapping GameInput è nello shim LWJGL2 UWP (come Soar), non nel driver SDL. Non usa i mixin Yarn del controller Fabric 1.20+.
 
 | Input | In gioco (mouse grabbed) | Nei menu |
 | --- | --- | --- |
@@ -69,7 +68,7 @@ Il manifesto `runtime/manifests/1.8.9-fabric-0.20.1.tsv` elenca client, asset, l
 - mette le mod OneClient in `LocalState/runtime/oneclient-mods` (senza toccare le mods dell'utente)
 - le passa a Fabric con `-Dfabric.addMods`
 - copia il resource pack nella cartella del profilo
-- esclude `WindowsPriorityBoost`, PolyPlus, Spark, PolyBlur / LegacyGuiBlur, Screencapper, OneConfig, PolyCompose e Polydium (nativi / overlay / Sodium che abortiscono su UWP)
+- mette in `fabric.addMods` solo OSL, Fabric Language Kotlin e CrashPatch (Pylon e overlay esclusi)
 
 Gli altri profili restano invariati.
 
@@ -77,8 +76,9 @@ Gli altri profili restano invariati.
 
 | Componente | Stato | Note |
 | --- | --- | --- |
-| Legacy LWJGL3 come mod Fabric | Non caricata | Duplica `org.lwjgl.*` con Pylon. I JNI usati sono quelli di Pylon. |
-| SDL3 desktop nel JAR Pylon | Sostituito | Win32; su UWP chiude Bandit. Il JAR in stage contiene il driver CoreWindow. |
+| Pylon 0.3.3 | Esclusa | JNI LWJGL3/SDL3 Win32: su Xbox chiude Bandit. Display usa lo shim LWJGL2. |
+| Legacy LWJGL3 come mod Fabric | Non caricata | Non serve: lo shim è `lwjgl64.dll`. |
+| SDL3 desktop nel JAR Pylon | Non caricato | Pylon non è in `fabric.addMods`. |
 | WindowsPriorityBoost 1.0.0 | Esclusa | Priorità processo desktop / JNA 5.19. Il compat mod la `breaks`. |
 | PolyPlus 2.6.8 | Esclusa | `EOSSDK-Win64-Shipping.dll`, `xaudio2_9redist.dll`, rnnoise. Native crash su UWP. |
 | Spark | Esclusa | Profiler nativo Windows. |

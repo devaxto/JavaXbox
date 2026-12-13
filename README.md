@@ -81,7 +81,7 @@ minecraft version + loader + loader version
 | `1.20.1 + Forge 47.4.20` | Experimental | Initial Forge provider with bundled controller mod. Uses Java 21. |
 | `1.19.2 + Fabric 0.14.25` | Testing | Base game and controller support have been tested. Uses Java 21. |
 | `1.16.5 + Fabric 0.14.25` | Testing | Legacy target under active validation. Uses Java 21 and the built in controller layer. |
-| `1.8.9 + Fabric/Ornithe 0.20.1` | Experimental | Official OneClient 1.8.9 Ornithe pack. Java 25, Pylon/SDL3 on the Bandit GLFW CoreWindow, Legacy LWJGL3 natives, Xbox controls in the SDL driver. See [docs/ONECLIENT-1.8.9.md](docs/ONECLIENT-1.8.9.md). |
+| `1.8.9 + Fabric/Ornithe 0.20.1` | Experimental | OneClient 1.8.9 Ornithe on Java 25 with the Soar LWJGL2 UWP shim. Pylon/SDL3 is skipped on Xbox. See [docs/ONECLIENT-1.8.9.md](docs/ONECLIENT-1.8.9.md). |
 
 Other catalog entries (additional Forge versions, older vanilla targets, and future loaders) may appear in the launcher before their launch providers are finished. Fabric is the most mature path today; NeoForge and Forge 1.20.1 are experimental.
 
@@ -247,7 +247,7 @@ These are the main areas still being worked on for the pre release:
 - Chunk loading can still be choppy on some older versions.
 - Some Java diagnostics may warn because the sandbox does not look like desktop Windows.
 - Legacy graphics and controller support are still being tuned.
-- OneClient 1.8.9 Ornithe is experimental. Audio stays muted. OneConfig/PolyCompose overlay and several native mods are skipped so the process can boot on Xbox. See [docs/ONECLIENT-1.8.9.md](docs/ONECLIENT-1.8.9.md).
+- OneClient 1.8.9 Ornithe is experimental. Xbox boots with the LWJGL2 UWP shim, not Pylon. Overlay mods are skipped. See [docs/ONECLIENT-1.8.9.md](docs/ONECLIENT-1.8.9.md).
 
 ## Videos And Streaming
 

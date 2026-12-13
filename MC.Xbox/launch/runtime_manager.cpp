@@ -1577,17 +1577,13 @@ bool PrepareTargetNativeDir(
     nativeDir = runtimeRoot + L"\\runtime\\natives\\" + SafePathSegment(targetId);
     const std::wstring packageNativesDir = packageDir + L"\\natives";
     const std::wstring soarLwjglShim = packageDir + L"\\runtime\\soar\\lwjgl.dll";
-    const std::wstring sdl3Dll = packageDir + L"\\natives\\oneclient\\SDL3.dll";
-    const std::wstring pylonJar = FindFirstMatchingFile(runtimeRoot + L"\\game\\oneclient\\mods", L"pylon-*.jar");
     const std::wstring markerPath = nativeDir + L"\\.native_manifest";
     const std::wstring marker = soarTarget
         ? (L"nativeVersion=28-soar-fastrender\nmanifest=" + FileStamp(manifestPath) +
            L"\nlwjgl2=" + FileStamp(soarLwjglShim) + L"\n")
         : oneClientTarget
-            ? (L"nativeVersion=4-oneclient-pylon-sdl\nmanifest=" + FileStamp(manifestPath) +
-               L"\nglfw=" + FileStamp(packageNativesDir + L"\\glfw.dll") + L"\n" +
-               L"sdl3=" + FileStamp(sdl3Dll) + L"\n" +
-               L"pylon=" + FileStamp(pylonJar) + L"\n")
+            ? (L"nativeVersion=5-oneclient-lwjgl2-shim\nmanifest=" + FileStamp(manifestPath) +
+               L"\nlwjgl2=" + FileStamp(soarLwjglShim) + L"\n")
             : (L"nativeVersion=4\nmanifest=" + FileStamp(manifestPath) +
                L"\nglfw=" + FileStamp(packageNativesDir + L"\\glfw.dll") + L"\n");
 
@@ -1600,11 +1596,7 @@ bool PrepareTargetNativeDir(
                 return true;
             }
         } else if (oneClientTarget) {
-            if (GetFileAttributesW((nativeDir + L"\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-                GetFileAttributesW((nativeDir + L"\\lwjgl_opengl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-                GetFileAttributesW((nativeDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-                GetFileAttributesW((nativeDir + L"\\SDL3.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-                GetFileAttributesW((nativeDir + L"\\jemalloc.dll").c_str()) != INVALID_FILE_ATTRIBUTES) {
+            if (GetFileAttributesW((nativeDir + L"\\lwjgl64.dll").c_str()) != INVALID_FILE_ATTRIBUTES) {
                 return true;
             }
         } else if (
@@ -1630,14 +1622,6 @@ bool PrepareTargetNativeDir(
         for (const std::wstring& jar : lwjglNativeJars) {
             extractedLwjgl = ExtractDllsFromJar(jar, nativeDir, false) || extractedLwjgl;
         }
-    } else if (!pylonJar.empty()) {
-        // Pylon 0.3.3 is LWJGL3+SDL. Use its JNI, not Legacy LWJGL3, and never its desktop SDL3/OpenAL.
-        extractedLwjgl =
-            ExtractZipEntryDll(pylonJar, "windows/x64/org/lwjgl/lwjgl.dll", nativeDir + L"\\lwjgl.dll") &&
-            ExtractZipEntryDll(pylonJar, "windows/x64/org/lwjgl/opengl/lwjgl_opengl.dll", nativeDir + L"\\lwjgl_opengl.dll");
-        WriteLogF(L"Extracted Pylon LWJGL3 JNI from %s extracted=%d", pylonJar.c_str(), extractedLwjgl ? 1 : 0);
-    } else {
-        WriteLog(L"Pylon jar missing under game/oneclient/mods; OneClient natives cannot be prepared.");
     }
 
     bool extractedJna = false;
@@ -1699,50 +1683,28 @@ bool PrepareTargetNativeDir(
     }
 
     if (oneClientTarget) {
-        CopyFileW((packageNativesDir + L"\\glfw.dll").c_str(), (nativeDir + L"\\glfw.dll").c_str(), FALSE);
-        CopyFileIfNeeded(packageNativesDir + L"\\jemalloc.dll", nativeDir + L"\\jemalloc.dll");
+        // Pylon's desktop LWJGL3/SDL3 JNI native-kills UWP. 1.8.9 Display uses the same
+        // LWJGL2 CoreWindow shim as Soar (lwjgl64.dll).
+        if (GetFileAttributesW(soarLwjglShim.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            CopyFileW(soarLwjglShim.c_str(), (nativeDir + L"\\lwjgl64.dll").c_str(), FALSE);
+            WriteLogF(L"Installed LWJGL2 UWP shim as lwjgl64.dll into %s", nativeDir.c_str());
+        } else {
+            WriteLogF(L"LWJGL2 UWP shim missing: %s", soarLwjglShim.c_str());
+        }
         CopyFileIfNeeded(packageNativesDir + L"\\mouse_support.dll", nativeDir + L"\\mouse_support.dll");
-        // Minecraft 1.8.9 uses JNA 3.4 (oshi). The packaged jnidispatch is JNA 5 and
-        // native-aborts when those classes load it. Keep the 3.4 extract only.
         DeleteFileW((nativeDir + L"\\jnidispatch.dll").c_str());
-        extractedJna = false;
-        for (const std::wstring& jar : jnaJars) {
-            const std::wstring lowerJar = ToLowerW(jar);
-            if (lowerJar.find(L"jna-5.") != std::wstring::npos ||
-                lowerJar.find(L"jna-4.") != std::wstring::npos) {
-                WriteLogF(L"Skipping JNA 4/5 native jar for OneClient: %s", jar.c_str());
-                continue;
-            }
-            extractedJna = ExtractDllsFromJar(jar, nativeDir, true) || extractedJna;
-        }
-        CopyFileAlways(sdl3Dll, nativeDir + L"\\SDL3.dll");
-        if (GetFileAttributesW((nativeDir + L"\\OpenAL64.dll").c_str()) != INVALID_FILE_ATTRIBUTES ||
-            GetFileAttributesW((nativeDir + L"\\OpenAL32.dll").c_str()) != INVALID_FILE_ATTRIBUTES ||
-            GetFileAttributesW((nativeDir + L"\\OpenAL.dll").c_str()) != INVALID_FILE_ATTRIBUTES) {
-            DeleteFileW((nativeDir + L"\\OpenAL64.dll").c_str());
-            DeleteFileW((nativeDir + L"\\OpenAL32.dll").c_str());
-            DeleteFileW((nativeDir + L"\\OpenAL.dll").c_str());
-            WriteLog(L"Removed desktop OpenAL from OneClient natives (UWP fail-fast)");
-        }
+        DeleteFileW((nativeDir + L"\\SDL3.dll").c_str());
+        DeleteFileW((nativeDir + L"\\lwjgl_opengl.dll").c_str());
+        DeleteFileW((nativeDir + L"\\OpenAL64.dll").c_str());
+        DeleteFileW((nativeDir + L"\\OpenAL32.dll").c_str());
+        DeleteFileW((nativeDir + L"\\OpenAL.dll").c_str());
         const bool ready =
-            extractedLwjgl &&
-            GetFileAttributesW((nativeDir + L"\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-            GetFileAttributesW((nativeDir + L"\\lwjgl_opengl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-            GetFileAttributesW((nativeDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-            GetFileAttributesW((nativeDir + L"\\SDL3.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-            GetFileAttributesW((nativeDir + L"\\jemalloc.dll").c_str()) != INVALID_FILE_ATTRIBUTES;
+            GetFileAttributesW((nativeDir + L"\\lwjgl64.dll").c_str()) != INVALID_FILE_ATTRIBUTES;
         if (ready) {
             WriteTextFile(markerPath, marker);
         } else {
-            WriteLogF(L"OneClient native preparation incomplete target=%s dir=%s glfw=%d sdl3=%d lwjgl=%d opengl=%d jemalloc=%d jna=%d pylon=%d",
-                targetId.c_str(), nativeDir.c_str(),
-                GetFileAttributesW((nativeDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
-                GetFileAttributesW((nativeDir + L"\\SDL3.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
-                GetFileAttributesW((nativeDir + L"\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
-                GetFileAttributesW((nativeDir + L"\\lwjgl_opengl.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
-                GetFileAttributesW((nativeDir + L"\\jemalloc.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
-                GetFileAttributesW((nativeDir + L"\\jnidispatch.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
-                extractedLwjgl ? 1 : 0);
+            WriteLogF(L"OneClient native preparation incomplete target=%s dir=%s shim=%s",
+                targetId.c_str(), nativeDir.c_str(), soarLwjglShim.c_str());
         }
         return ready;
     }
