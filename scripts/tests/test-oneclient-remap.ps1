@@ -27,7 +27,11 @@ try {
 
     $client = Join-Path $DependencyDir "versions/1.8.9/client.jar"
     $remapped = Join-Path $testDir "remapped.tmp"
-    & $java -cp ($classPath -join [System.IO.Path]::PathSeparator) (Join-Path $PSScriptRoot "OneClientRemapTest.java") $client $remapped
+    $javaClassPath = $classPath -join [System.IO.Path]::PathSeparator
+    & $java -cp $javaClassPath (Join-Path $PSScriptRoot "OneClientRemapTest.java") $client
+    if ($LASTEXITCODE -ne 0) { throw "OneClient Java 25 ZipFS test failed." }
+
+    & $java -cp $javaClassPath (Get-ProjectPath "scripts/RemapFabricClient.java") $client $remapped "net/minecraft/unmapped/C_"
     if ($LASTEXITCODE -ne 0) { throw "OneClient Calamus/TinyRemapper test failed." }
 } finally {
     Remove-Item -LiteralPath $testDir -Recurse -Force

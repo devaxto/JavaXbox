@@ -15,6 +15,10 @@ on:
       - "scripts/**"
   workflow_dispatch:
 
+concurrency:
+  group: oneclient-x64-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -47,12 +51,16 @@ jobs:
           .\scripts\get-oneclient-dependencies.ps1 -Destination $cache
           .\scripts\tests\test-oneclient-remap.ps1 -DependencyDir $cache -JavaHome $env:JAVA_HOME
 
+      - name: Run existing crash parsing tests
+        shell: powershell
+        run: .\MC.Xbox\telemetry\tests\run-crash-tests.ps1
+
       - name: Build and verify the x64 APPX
         shell: powershell
         run: |
-          .\scripts\setup.ps1
-          .\build.ps1 -SkipStopAppProcesses -SkipVersionManifests -SkipVersionCompat -AppxVersion 1.0.0.0
-          $appx = Get-Item -LiteralPath "output\BanditLauncher_1.0.0.0.appx"
+          .\scripts\setup.ps1 -RemapWithoutLaunching
+          & (Join-Path $env:GITHUB_WORKSPACE "build.ps1") -SkipStopAppProcesses -SkipVersionManifests -SkipVersionCompat -AppxVersion 1.0.0.0
+          $appx = Get-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "output\BanditLauncher_1.0.0.0.appx")
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $zip = [IO.Compression.ZipFile]::OpenRead($appx.FullName)
           try {
@@ -71,8 +79,9 @@ jobs:
               "runtime/libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar",
               "natives/glfw.dll"
             )
+            $paths = $zip.Entries | ForEach-Object { $_.FullName.Replace('\', '/') }
             foreach ($path in $expected) {
-              if (-not $zip.GetEntry($path)) { throw "APPX missing $path." }
+              if ($paths -notcontains $path) { throw "APPX missing $path." }
             }
           } finally {
             $zip.Dispose()

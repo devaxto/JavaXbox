@@ -40,8 +40,8 @@ Per l'APPX, Bandit riutilizza il suo Java corrente quando è Java 25. Quando il 
 
 | Ambiente | Verifica |
 | --- | --- |
-| Cloud Linux | Verifica del bundle e download diretto in una cache vuota. Generazione del manifesto con 849 download. Compilazione del loader patchato e remapping del client Mojang con Java 25 e Calamus, con 2.455 classi rimappate. Test del controller core già presente nel repository. |
-| GitHub Actions Windows | Il workflow [OneClient x64 build verification](../.github/workflows/oneclient-x64.yml) ripete il download e il remapping, compila l'APPX e controlla architettura e contenuto. L'APPX rimane sul runner. |
+| Cloud Linux | Verifica del bundle e download diretto in una cache vuota. Generazione del manifesto con 849 download. Compilazione del loader patchato e remapping del client Mojang con Java 25 e Calamus, con 2.455 classi rimappate. Compilazione delle patch Java 25 contro i moduli Windows x64. Test del controller core già presente nel repository. I manifest Soar 1.8.9 e Fabric 1.21.11 coincidono byte per byte con quelli della revisione di partenza. |
+| GitHub Actions Windows | Il workflow [OneClient x64 build verification](../.github/workflows/oneclient-x64.yml) ripete il download e il remapping, esegue i test del parser dei crash, compila l'APPX e controlla architettura e contenuto. La preparazione rimappa i JAR tramite TinyRemapper senza avviare Minecraft. L'APPX rimane sul runner. |
 | Xbox Series S/X fisica | Avvio dopo il login reale, creazione del contesto Mesa sul CoreWindow, audio, input GameInput e transizioni menu/gioco, overlay OneConfig e PolyCompose e funzionalità PolyPlus. |
 
 [Bandit Launcher e licenza](../LICENSE) © veroxsity / BanditVault. Le dipendenze mantengono le proprie licenze. [Fabric Loader](https://github.com/FabricMC/fabric-loader/tree/0.20.1) | [Pylon](https://github.com/notdevcody/pylon/tree/v0.3.3) | [Legacy LWJGL3](https://modrinth.com/mod/moehreag-legacy-lwjgl3/version/1.2.11%2B1.8.9)

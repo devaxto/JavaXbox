@@ -1,7 +1,8 @@
 param(
     [string]$MinecraftVersion,
     [string]$FabricLoaderVersion,
-    [string]$AssetIndex
+    [string]$AssetIndex,
+    [switch]$RemapWithoutLaunching
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -346,6 +347,20 @@ if (-not (Test-Path $remappedJar)) {
     }
     $jars.Add($clientJar)
     $classpath = $jars -join ";"
+    if ($RemapWithoutLaunching) {
+        Ensure-Dir (Split-Path $remappedJar -Parent)
+        $tempRemapped = "$remappedJar.$([Guid]::NewGuid().ToString('N')).tmp"
+        try {
+            & $javaExe -cp $classpath (Join-Path $PSScriptRoot "RemapFabricClient.java") $clientJar $tempRemapped "net/minecraft/class_"
+            if ($LASTEXITCODE -ne 0) { throw "Direct Fabric client remap failed." }
+            Move-Item -LiteralPath $tempRemapped -Destination $remappedJar -Force
+        } finally {
+            Remove-Item -LiteralPath $tempRemapped -Force -ErrorAction SilentlyContinue
+        }
+        Write-Host "CI cache is ready."
+        return
+    }
+
     $remapLog = Join-Path $notesDir "fabric-remap.log"
     $remapStdoutLog = Join-Path $notesDir "fabric-remap.stdout.log"
     $remapStderrLog = Join-Path $notesDir "fabric-remap.stderr.log"
