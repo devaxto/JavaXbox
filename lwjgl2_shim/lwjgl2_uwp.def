@@ -1,0 +1,96 @@
+LIBRARY lwjgl
+EXPORTS
+    JNI_OnLoad
+    DllMain
+    BanditShimPresentedFrames
+
+    Java_org_lwjgl_DefaultSysImplementation_getJNIVersion
+    Java_org_lwjgl_DefaultSysImplementation_getPointerSize
+    Java_org_lwjgl_DefaultSysImplementation_setDebug
+
+    Java_org_lwjgl_WindowsSysImplementation_nGetTime
+    Java_org_lwjgl_WindowsSysImplementation_nAlert
+    Java_org_lwjgl_WindowsSysImplementation_initCommonControls
+    Java_org_lwjgl_WindowsSysImplementation_nGetClipboard
+
+    Java_org_lwjgl_opengl_WindowsDisplay_nCreateWindow
+    Java_org_lwjgl_opengl_WindowsDisplay_getDC
+    Java_org_lwjgl_opengl_WindowsDisplay_nReleaseDC
+    Java_org_lwjgl_opengl_WindowsDisplay_nDestroyWindow
+    Java_org_lwjgl_opengl_WindowsDisplay_showWindow
+    Java_org_lwjgl_opengl_WindowsDisplay_setForegroundWindow
+    Java_org_lwjgl_opengl_WindowsDisplay_setFocus
+    Java_org_lwjgl_opengl_WindowsDisplay_nUpdate
+    Java_org_lwjgl_opengl_WindowsDisplay_nReshape
+    Java_org_lwjgl_opengl_WindowsDisplay_nSetTitle
+    Java_org_lwjgl_opengl_WindowsDisplay_getSystemMetrics
+    Java_org_lwjgl_opengl_WindowsDisplay_getForegroundWindow
+    Java_org_lwjgl_opengl_WindowsDisplay_getDesktopWindow
+    Java_org_lwjgl_opengl_WindowsDisplay_getDllInstance
+    Java_org_lwjgl_opengl_WindowsDisplay_getCurrentDisplayMode
+    Java_org_lwjgl_opengl_WindowsDisplay_getAvailableDisplayModes
+    Java_org_lwjgl_opengl_WindowsDisplay_nSetCursorPosition
+    Java_org_lwjgl_opengl_WindowsDisplay_getClientRect
+    Java_org_lwjgl_opengl_WindowsDisplay_clientToScreen
+    Java_org_lwjgl_opengl_WindowsDisplay_nSetCapture
+    Java_org_lwjgl_opengl_WindowsDisplay_nReleaseCapture
+    Java_org_lwjgl_opengl_WindowsDisplay_setWindowPos
+    Java_org_lwjgl_opengl_WindowsDisplay_sendMessage
+    Java_org_lwjgl_opengl_WindowsDisplay_setWindowLongPtr
+    Java_org_lwjgl_opengl_WindowsDisplay_getWindowLongPtr
+    Java_org_lwjgl_opengl_WindowsDisplay_defWindowProc
+    Java_org_lwjgl_opengl_WindowsDisplay_clipCursor
+    Java_org_lwjgl_opengl_WindowsDisplay_nSwitchDisplayMode
+    Java_org_lwjgl_opengl_WindowsDisplay_nResetDisplayMode
+    Java_org_lwjgl_opengl_WindowsDisplay_convertToNativeRamp
+    Java_org_lwjgl_opengl_WindowsDisplay_getCurrentGammaRamp
+    Java_org_lwjgl_opengl_WindowsDisplay_nSetGammaRamp
+    Java_org_lwjgl_opengl_WindowsDisplay_nCreateCursor
+    Java_org_lwjgl_opengl_WindowsDisplay_doDestroyCursor
+    Java_org_lwjgl_opengl_WindowsDisplay_nSetNativeCursor
+    Java_org_lwjgl_opengl_WindowsDisplay_getWindowRect
+    Java_org_lwjgl_opengl_WindowsDisplay_nTrackMouseEvent
+    Java_org_lwjgl_opengl_WindowsDisplay_adjustWindowRectEx
+    Java_org_lwjgl_opengl_WindowsDisplay_setWindowProc
+    Java_org_lwjgl_opengl_WindowsDisplay_createIcon
+    Java_org_lwjgl_opengl_WindowsDisplay_destroyIcon
+    Java_org_lwjgl_opengl_WindowsDisplay_nGetPbufferCapabilities
+
+    Java_org_lwjgl_opengl_WindowsDisplayPeerInfo_nInitDC
+
+    Java_org_lwjgl_opengl_WindowsPeerInfo_createHandle
+    Java_org_lwjgl_opengl_WindowsPeerInfo_nGetHdc
+    Java_org_lwjgl_opengl_WindowsPeerInfo_nGetHwnd
+    Java_org_lwjgl_opengl_WindowsPeerInfo_nChoosePixelFormat
+    Java_org_lwjgl_opengl_WindowsPeerInfo_setPixelFormat
+
+    Java_org_lwjgl_opengl_WindowsContextImplementation_nCreate
+    Java_org_lwjgl_opengl_WindowsContextImplementation_nMakeCurrent
+    Java_org_lwjgl_opengl_WindowsContextImplementation_nSwapBuffers
+    Java_org_lwjgl_opengl_WindowsContextImplementation_nReleaseCurrentContext
+    Java_org_lwjgl_opengl_WindowsContextImplementation_nIsCurrent
+    Java_org_lwjgl_opengl_WindowsContextImplementation_nSetSwapInterval
+    Java_org_lwjgl_opengl_WindowsContextImplementation_nDestroy
+    Java_org_lwjgl_opengl_WindowsContextImplementation_getHGLRC
+    Java_org_lwjgl_opengl_WindowsContextImplementation_getHDC
+
+    Java_org_lwjgl_opengl_GLContext_nLoadOpenGLLibrary
+    Java_org_lwjgl_opengl_GLContext_nUnloadOpenGLLibrary
+    Java_org_lwjgl_opengl_GLContext_ngetFunctionAddress
+    Java_org_lwjgl_opengl_GLContext_resetNativeStubs
+
+    Java_org_lwjgl_opengl_WindowsKeyboard_isWindowsNT
+    Java_org_lwjgl_opengl_WindowsKeyboard_MapVirtualKey
+    Java_org_lwjgl_opengl_WindowsKeyboard_ToUnicode
+    Java_org_lwjgl_opengl_WindowsKeyboard_ToAscii
+    Java_org_lwjgl_opengl_WindowsKeyboard_GetKeyboardState
+    Java_org_lwjgl_opengl_WindowsKeyboard_GetKeyState
+    Java_org_lwjgl_opengl_WindowsKeyboard_GetAsyncKeyState
+
+    Java_org_lwjgl_input_Keyboard_nCreate
+    Java_org_lwjgl_input_Keyboard_nDestroy
+    Java_org_lwjgl_input_Keyboard_nPoll
+    Java_org_lwjgl_input_Mouse_nCreate
+    Java_org_lwjgl_input_Mouse_nDestroy
+    Java_org_lwjgl_input_Mouse_nPoll
+    Java_org_lwjgl_input_Mouse_nGrabMouse

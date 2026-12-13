@@ -1,0 +1,98 @@
+# Build outputs
+/build/*
+/runtime/
+/META-INF/
+/banditvault/
+/net/
+/PackageContent/
+/MC_Java_*.appx
+*.appxbundle
+*.msix
+*.msixbundle
+*.cer
+/MC.Xbox/*.obj
+/MC.Xbox/*.exe
+/MC.Xbox/runtime_config.h
+/output/
+/dist/
+/staging/
+/glfw_shim/*.obj
+/glfw_shim/*.lib
+/glfw_shim/*.exp
+/glfw_shim/*.dll
+/compat_mod/build/
+*_CL_*
+
+# Local IDE / workspace state
+/.vs/
+*.suo
+*.user
+*.VC.db
+*.VC.opendb
+.vscode/
+
+# Logs and runtime output
+/logs/
+*.log
+*.log.gz
+/hwnd.txt
+
+# Certificates / signed artifacts
+*.pfx
+*.p12
+
+# Downloaded or generated game/runtime content
+/gameDir/
+/assets/
+/libraries/
+/1.12.2/
+/natives/
+/natives-1.21/
+/fabric-installer.jar
+/prebuilt/
+
+# Packaged / bundled runtimes
+/jre/
+/PackageContent/jre/
+
+# Patch scratch directories
+/patch/glfw_jar_tmp/
+/patch/jar_tmp/
+/patch/tmp/
+/patch/tmp2/
+/patch/orig/
+/patch/orig_class/
+/patch/sigtmp/
+/patch/logcfg/
+/patch/search_mc/
+/patch/*.jar
+/patch/user32.dll
+/patch/user32_shim.obj
+
+# Python
+__pycache__/
+*.pyc
+
+# Mouse relay local build outputs
+/tools/mouse-relay/build/
+/tools/mouse-relay/out/
+/tools/mouse-relay/android/.gradle/
+/tools/mouse-relay/android/build/
+/tools/mouse-relay/android/local.properties
+/tools/mouse-relay/android/app/.cxx/
+/tools/mouse-relay/android/app/build/
+/tools/mouse-relay/android/app/libs/*.aar
+
+.local/
+*.appx
+
+# Local AppX / extractor scratch (large binaries; not for VCS)
+/_check_appx/
+/_neoxs_extract/
+
+# Local auth config
+/MC.Xbox/launch_auth.json
+buildcmd.txt
+
+# shared xbox dev mode tooling config, machine-local
+xbox.json
