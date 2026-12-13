@@ -846,6 +846,13 @@ static bool PreloadJvm(
 
 	loadPackaged(packagedPrefix + L"\\bin\\java.dll", L"java.dll");
 
+    const std::wstring banditSdl3 = nativesDir + L"\\SDL3.dll";
+    if (GetFileAttributesW(banditSdl3.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        HMODULE sdl = LoadLibraryExW(banditSdl3.c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
+        WriteLogF(L"Preloaded Bandit SDL3.dll from %s handle=%p err=%u",
+            banditSdl3.c_str(), sdl, sdl ? 0 : GetLastError());
+    }
+
     WriteLogF(L"JVM DLLs loaded from package runtime %s", packagedPrefix.c_str());
     return true;
 }
@@ -1139,6 +1146,13 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
         SetEnvironmentVariableW(L"SDL_VIDEODRIVER", L"bandit");
         SetEnvironmentVariableW(L"MC_LEGACY_OPENGL_CONTEXT", L"1");
         SetEnvironmentVariableW(L"MC_OPENGL_BASE_CONTEXT", L"1");
+        const std::wstring banditSdl3 = nativesDir + L"\\SDL3.dll";
+        if (GetFileAttributesW(banditSdl3.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            SetEnvironmentVariableW(L"SDL_DYNAMIC_API", banditSdl3.c_str());
+            WriteLogF(L"OneClient: SDL_DYNAMIC_API=%s", banditSdl3.c_str());
+        } else {
+            WriteLogF(L"OneClient: Bandit SDL3.dll missing at %s", banditSdl3.c_str());
+        }
         WriteLog(L"OneClient 1.8.9: SDL_VIDEODRIVER=bandit (Pylon on the GLFW CoreWindow)");
     }
     if (soarLoader) {
@@ -1309,6 +1323,12 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
             vmOptionStorage.push_back("-XX:MaxDirectMemorySize=256M");
             WriteLog(L"JVM heap (Java 8 / Soar): -Xmx2G -Xms512M -XX:MaxDirectMemorySize=256M");
         }
+    } else if (oneClientLoader) {
+        // Series S is a 5 GB process. Committing 3G at start leaves Mesa/SDL no room and hard-kills the app.
+        vmOptionStorage.push_back("-Xmx2560M");
+        vmOptionStorage.push_back("-Xms1536M");
+        vmOptionStorage.push_back("-XX:MaxDirectMemorySize=384M");
+        WriteLog(L"JVM heap (Java 25 / OneClient Xbox): -Xmx2560M -Xms1536M -XX:MaxDirectMemorySize=384M");
     } else {
         vmOptionStorage.push_back("-Xmx3G");
         vmOptionStorage.push_back("-Xms3G");
@@ -1450,7 +1470,32 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
         vmOptionStorage.push_back("-Dorg.lwjgl.util.DebugLoader=true");
     }
     vmOptionStorage.push_back("-Dorg.lwjgl.system.SharedLibraryExtractDirectory=" + w2a(fwd(lwjglTmpDir)));
-    if (loaderId != LoaderId::Soar) {
+    if (oneClientLoader) {
+        const std::wstring banditSdl3 = lwjglNativeDir + L"\\SDL3.dll";
+        if (GetFileAttributesW(banditSdl3.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            vmOptionStorage.push_back("-Dorg.lwjgl.sdl.libname=" + w2a(fwd(banditSdl3)));
+            WriteLogF(L"Pylon SDL library forced: %s", banditSdl3.c_str());
+        }
+        // Desktop OpenAL from Pylon hangs or kills UWP. Fail the link in Java so SoundManager disables audio.
+        vmOptionStorage.push_back("-Dorg.lwjgl.openal.libname=openal-uwp-disabled");
+        WriteLog(L"OneClient: skipping GLFW libname; Pylon uses SDL. OpenAL disabled.");
+        std::wstring graphicsRuntime = GetEnvVarString(L"MC_GRAPHICS_RUNTIME");
+        if (graphicsRuntime.empty()) {
+            graphicsRuntime = L"mesa";
+        }
+        const std::wstring packagedOpenGl = packageDir + L"\\graphics\\" + graphicsRuntime + L"\\opengl32.dll";
+        const std::wstring localOpenGl = exeDir + L"\\graphics\\" + graphicsRuntime + L"\\opengl32.dll";
+        const std::wstring selectedOpenGl =
+            GetFileAttributesW(packagedOpenGl.c_str()) != INVALID_FILE_ATTRIBUTES
+                ? packagedOpenGl
+                : localOpenGl;
+        if (GetFileAttributesW(selectedOpenGl.c_str()) != INVALID_FILE_ATTRIBUTES) {
+            vmOptionStorage.push_back("-Dorg.lwjgl.opengl.libname=" + w2a(fwd(selectedOpenGl)));
+            WriteLogF(L"LWJGL OpenGL library forced: %s", selectedOpenGl.c_str());
+        } else {
+            WriteLogF(L"LWJGL OpenGL library override missing: %s", selectedOpenGl.c_str());
+        }
+    } else if (loaderId != LoaderId::Soar) {
         vmOptionStorage.push_back("-Dorg.lwjgl.glfw.libname=" + w2a(fwd(lwjglGlfwDll)));
         WriteLogF(L"LWJGL GLFW library forced: %s", lwjglGlfwDll.c_str());
         std::wstring graphicsRuntime = GetEnvVarString(L"MC_GRAPHICS_RUNTIME");
@@ -1584,8 +1629,8 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
         int height = 0;
         if (wLen > 0 && wLen < 32) width = _wtoi(launchW);
         if (hLen > 0 && hLen < 32) height = _wtoi(launchH);
-        if (width < 320) width = soarLoader ? 1920 : 0;
-        if (height < 240) height = soarLoader ? 1080 : 0;
+        if (width < 320) width = (soarLoader || oneClientLoader) ? 1920 : 0;
+        if (height < 240) height = (soarLoader || oneClientLoader) ? 1080 : 0;
         if (width > 0 && height > 0) {
             // Replace any prior --width/--height from manifests.
             auto stripDim = [](std::vector<std::string>& args, const char* key) {
@@ -1604,14 +1649,14 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
             appArgs.push_back(std::to_string(width));
             appArgs.push_back("--height");
             appArgs.push_back(std::to_string(height));
-            if (soarLoader) {
+            if (soarLoader || oneClientLoader) {
                 bool hasFs = false;
                 for (const auto& a : appArgs) {
                     if (a == "--fullscreen") { hasFs = true; break; }
                 }
                 if (!hasFs) appArgs.push_back("--fullscreen");
             }
-            WriteLogF(L"Launch framebuffer size %dx%d (MC_LAUNCH_* / soar defaults)", width, height);
+            WriteLogF(L"Launch framebuffer size %dx%d (MC_LAUNCH_* / 1.8.9 defaults)", width, height);
         }
     }
     if (loaderId == LoaderId::NeoForge && !neoForgeUniversalJar.empty()) {

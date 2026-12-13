@@ -1352,50 +1352,43 @@ static bool ExtractDllsFromJar(const std::wstring& jarPath, const std::wstring& 
     return extractedAny;
 }
 
-static bool ExtractNestedWindowsNativeDlls(const std::wstring& jarPath, const std::wstring& destDir) {
+static bool ExtractZipEntryDll(
+    const std::wstring& jarPath,
+    const char* entryName,
+    const std::wstring& destPath) {
     std::ifstream in(jarPath, std::ios::binary);
-    if (!in) {
-        WriteLogF(L"Could not open nested native jar: %s", jarPath.c_str());
-        return false;
-    }
+    if (!in) return false;
     std::vector<unsigned char> jarBytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     if (jarBytes.empty()) return false;
 
     mz_zip_archive zip{};
-    if (!mz_zip_reader_init_mem(&zip, jarBytes.data(), jarBytes.size(), 0)) {
-        WriteLogF(L"Could not open nested native jar: %s", jarPath.c_str());
+    if (!mz_zip_reader_init_mem(&zip, jarBytes.data(), jarBytes.size(), 0)) return false;
+
+    size_t outSize = 0;
+    void* p = mz_zip_reader_extract_file_to_heap(&zip, entryName, &outSize, 0);
+    mz_zip_reader_end(&zip);
+    if (!p) {
+        WriteLogF(L"Could not extract %s from %s", a2w(entryName).c_str(), jarPath.c_str());
         return false;
     }
-
-    bool extractedAny = false;
-    const std::wstring nestedDir = destDir + L"\\.nested-natives";
-    EnsureDirectoryTree(nestedDir);
-    const mz_uint entryCount = mz_zip_reader_get_num_files(&zip);
-    for (mz_uint i = 0; i < entryCount; ++i) {
-        if (mz_zip_reader_is_file_a_directory(&zip, i)) continue;
-        mz_zip_archive_file_stat st;
-        if (!mz_zip_reader_file_stat(&zip, i, &st)) continue;
-        std::string name = st.m_filename ? st.m_filename : "";
-        std::replace(name.begin(), name.end(), '\\', '/');
-        const std::string lower = ToLowerAscii(name);
-        if (!EndsWithAsciiNoCase(name, ".jar")) continue;
-        if (lower.find("natives-windows") == std::string::npos) continue;
-        if (lower.find("arm64") != std::string::npos) continue;
-
-        const size_t slash = name.find_last_of('/');
-        const std::string base = slash == std::string::npos ? name : name.substr(slash + 1);
-        size_t outSize = 0;
-        void* p = mz_zip_reader_extract_to_heap(&zip, i, &outSize, 0);
-        if (!p) continue;
-        const std::wstring nestedJar = nestedDir + L"\\" + a2w(base.c_str());
-        const bool wrote = WriteAllBytes(nestedJar, p, outSize);
+    if (!IsPeDllMachineX64(p, outSize)) {
+        WriteLogF(L"Skipping non-x64 native DLL %s from %s", a2w(entryName).c_str(), jarPath.c_str());
         mz_free(p);
-        if (!wrote) continue;
-        extractedAny = ExtractDllsFromJar(nestedJar, destDir, false) || extractedAny;
+        return false;
     }
-    mz_zip_reader_end(&zip);
-    DeleteDirectoryTree(nestedDir);
-    return extractedAny;
+    const bool ok = WriteAllBytes(destPath, p, outSize);
+    mz_free(p);
+    return ok;
+}
+
+static std::wstring FindFirstMatchingFile(const std::wstring& dir, const std::wstring& pattern) {
+    WIN32_FIND_DATAW fd = {};
+    const HANDLE h = FindFirstFileW((dir + L"\\" + pattern).c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return {};
+    std::wstring name = fd.cFileName;
+    FindClose(h);
+    if (name.empty() || (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) return {};
+    return dir + L"\\" + name;
 }
 
 static void CollectManifestNativeSources(
@@ -1446,16 +1439,16 @@ bool PrepareTargetNativeDir(
     const std::wstring packageNativesDir = packageDir + L"\\natives";
     const std::wstring soarLwjglShim = packageDir + L"\\runtime\\soar\\lwjgl.dll";
     const std::wstring sdl3Dll = packageDir + L"\\natives\\oneclient\\SDL3.dll";
-    const std::wstring legacyLwjgl3Jar = runtimeRoot + L"\\game\\oneclient\\compat\\legacy-lwjgl3-1.2.11+1.8.9.jar";
+    const std::wstring pylonJar = FindFirstMatchingFile(runtimeRoot + L"\\game\\oneclient\\mods", L"pylon-*.jar");
     const std::wstring markerPath = nativeDir + L"\\.native_manifest";
     const std::wstring marker = soarTarget
         ? (L"nativeVersion=28-soar-fastrender\nmanifest=" + FileStamp(manifestPath) +
            L"\nlwjgl2=" + FileStamp(soarLwjglShim) + L"\n")
         : oneClientTarget
-            ? (L"nativeVersion=1-oneclient\nmanifest=" + FileStamp(manifestPath) +
+            ? (L"nativeVersion=2-oneclient-pylon-sdl\nmanifest=" + FileStamp(manifestPath) +
                L"\nglfw=" + FileStamp(packageNativesDir + L"\\glfw.dll") + L"\n" +
                L"sdl3=" + FileStamp(sdl3Dll) + L"\n" +
-               L"legacylwjgl3=" + FileStamp(legacyLwjgl3Jar) + L"\n")
+               L"pylon=" + FileStamp(pylonJar) + L"\n")
             : (L"nativeVersion=4\nmanifest=" + FileStamp(manifestPath) +
                L"\nglfw=" + FileStamp(packageNativesDir + L"\\glfw.dll") + L"\n");
 
@@ -1469,6 +1462,7 @@ bool PrepareTargetNativeDir(
             }
         } else if (oneClientTarget) {
             if (GetFileAttributesW((nativeDir + L"\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
+                GetFileAttributesW((nativeDir + L"\\lwjgl_opengl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
                 GetFileAttributesW((nativeDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
                 GetFileAttributesW((nativeDir + L"\\SDL3.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
                 GetFileAttributesW((nativeDir + L"\\jemalloc.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
@@ -1498,12 +1492,14 @@ bool PrepareTargetNativeDir(
         for (const std::wstring& jar : lwjglNativeJars) {
             extractedLwjgl = ExtractDllsFromJar(jar, nativeDir, false) || extractedLwjgl;
         }
-    } else if (GetFileAttributesW(legacyLwjgl3Jar.c_str()) != INVALID_FILE_ATTRIBUTES) {
-        extractedLwjgl = ExtractNestedWindowsNativeDlls(legacyLwjgl3Jar, nativeDir);
-        WriteLogF(L"Extracted Legacy LWJGL3 1.2.11 natives from %s extracted=%d",
-            legacyLwjgl3Jar.c_str(), extractedLwjgl ? 1 : 0);
+    } else if (!pylonJar.empty()) {
+        // Pylon 0.3.3 is LWJGL3+SDL. Use its JNI, not Legacy LWJGL3, and never its desktop SDL3/OpenAL.
+        extractedLwjgl =
+            ExtractZipEntryDll(pylonJar, "windows/x64/org/lwjgl/lwjgl.dll", nativeDir + L"\\lwjgl.dll") &&
+            ExtractZipEntryDll(pylonJar, "windows/x64/org/lwjgl/opengl/lwjgl_opengl.dll", nativeDir + L"\\lwjgl_opengl.dll");
+        WriteLogF(L"Extracted Pylon LWJGL3 JNI from %s extracted=%d", pylonJar.c_str(), extractedLwjgl ? 1 : 0);
     } else {
-        WriteLogF(L"Legacy LWJGL3 jar missing: %s", legacyLwjgl3Jar.c_str());
+        WriteLog(L"Pylon jar missing under game/oneclient/mods; OneClient natives cannot be prepared.");
     }
 
     bool extractedJna = false;
@@ -1581,6 +1577,7 @@ bool PrepareTargetNativeDir(
         const bool ready =
             extractedLwjgl &&
             GetFileAttributesW((nativeDir + L"\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
+            GetFileAttributesW((nativeDir + L"\\lwjgl_opengl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
             GetFileAttributesW((nativeDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
             GetFileAttributesW((nativeDir + L"\\SDL3.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
             GetFileAttributesW((nativeDir + L"\\jemalloc.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
@@ -1588,11 +1585,12 @@ bool PrepareTargetNativeDir(
         if (ready) {
             WriteTextFile(markerPath, marker);
         } else {
-            WriteLogF(L"OneClient native preparation incomplete target=%s dir=%s glfw=%d sdl3=%d lwjgl3=%d jemalloc=%d jna=%d nested=%d",
+            WriteLogF(L"OneClient native preparation incomplete target=%s dir=%s glfw=%d sdl3=%d lwjgl=%d opengl=%d jemalloc=%d jna=%d pylon=%d",
                 targetId.c_str(), nativeDir.c_str(),
                 GetFileAttributesW((nativeDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
                 GetFileAttributesW((nativeDir + L"\\SDL3.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
                 GetFileAttributesW((nativeDir + L"\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
+                GetFileAttributesW((nativeDir + L"\\lwjgl_opengl.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
                 GetFileAttributesW((nativeDir + L"\\jemalloc.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
                 GetFileAttributesW((nativeDir + L"\\jnidispatch.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
                 extractedLwjgl ? 1 : 0);

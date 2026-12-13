@@ -44,6 +44,7 @@ if ($row.controllerProvider -ne "sdl") { throw "OneClient controller provider is
 $requiredSources = @(
     "MC.Xbox/launch/loaders/fabric.cpp",
     "MC.Xbox/launch/runtime_manager.cpp",
+    "MC.Xbox/launch/minecraft_launch.cpp",
     "oneclient_uwp/bandit_sdl_video.c",
     "oneclient_uwp/build_sdl.ps1",
     "oneclient_uwp/build_compat.ps1",
@@ -57,11 +58,14 @@ foreach ($relative in $requiredSources) {
     if ($relative -eq "MC.Xbox/launch/loaders/fabric.cpp" -and $text -notmatch "oneclient-mods") {
         throw "fabric.cpp does not stage OneClient mods."
     }
-    if ($relative -eq "MC.Xbox/launch/runtime_manager.cpp" -and $text -notmatch "legacy-lwjgl3-1.2.11") {
-        throw "runtime_manager.cpp does not extract Legacy LWJGL3 natives."
+    if ($relative -eq "MC.Xbox/launch/runtime_manager.cpp" -and $text -notmatch "windows/x64/org/lwjgl/lwjgl.dll") {
+        throw "runtime_manager.cpp does not extract Pylon LWJGL3 JNI."
     }
     if ($relative -eq "oneclient_uwp/bandit_sdl_video.c" -and $text -notmatch "glfwGetGamepadState") {
         throw "The SDL driver does not map Xbox controls."
+    }
+    if ($relative -eq "MC.Xbox/launch/minecraft_launch.cpp" -and $text -notmatch "org.lwjgl.sdl.libname") {
+        throw "minecraft_launch.cpp does not force Bandit SDL3 for Pylon."
     }
 }
 

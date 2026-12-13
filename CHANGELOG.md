@@ -6,7 +6,7 @@ Notable changes to Bandit Launcher. Nightly packages are numbered by build revis
 
 ### OneClient 1.8.9 Ornithe
 
-**Bandit can launch the official OneClient 1.8.9 Fabric/Ornithe pack.** The catalog target downloads the locked Polyfrost bundle after Microsoft sign in and Minecraft ownership checks, remaps the 1.8.9 client with Calamus Intermediary Gen 2 and Fabric Loader 0.20.1, and runs it on Java 25. Pylon 0.3.3 stays as the LWJGL2 replacement required by OneConfig and PolyCompose. Its SDL3 windowing is backed by a Bandit CoreWindow driver that uses the existing GLFW shim, Mesa, and GameInput. Legacy LWJGL3 1.2.11 is not loaded as a Fabric mod because it duplicates `org.lwjgl` with Pylon; its nested LWJGL 3.4.1 natives are extracted for GLFW. Xbox controls are mapped in that SDL driver. WindowsPriorityBoost is skipped. PolyPlus EOS/XAudio natives still need a physical Xbox.
+**Bandit can launch the official OneClient 1.8.9 Fabric/Ornithe pack.** The catalog target downloads the locked Polyfrost bundle after Microsoft sign in and Minecraft ownership checks, remaps the 1.8.9 client with Calamus Intermediary Gen 2 and Fabric Loader 0.20.1, and runs it on Java 25. Pylon 0.3.3 stays as the LWJGL2 replacement required by OneConfig and PolyCompose. Bandit forces its CoreWindow SDL3 over Pylon's desktop Win32 SDL3 (which closed the app on Xbox), uses Pylon's own `lwjgl.dll` JNI, and disables desktop OpenAL. Heap is capped for Series S. Xbox controls are mapped in the SDL driver. WindowsPriorityBoost is skipped. PolyPlus EOS/XAudio natives still need a physical Xbox.
 
 ## 2026-09-04
 

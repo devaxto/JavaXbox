@@ -2,7 +2,7 @@
 
 Bandit Launcher include il profilo **OneClient 1.8.9 Ornithe**. Non è un launcher separato: usa lo stesso host UWP, lo stesso login Microsoft, lo stesso controllo del possesso di Minecraft Java e gli stessi download in `LocalState`.
 
-Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (SDL3) al posto di LWJGL2. **Legacy LWJGL3 1.2.11+1.8.9 non è nel pack**: fornisce le stesse classi `org.lwjgl.*` di Pylon. Bandit scarica Legacy LWJGL3 solo per estrarre i nativi LWJGL 3.4.1 (GLFW, OpenGL, jemalloc). Pylon resta il replacement Java richiesto da OneConfig e PolyCompose. SDL3.dll è il driver CoreWindow di Bandit, che chiama lo GLFW shim già usato dagli altri profili.
+Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (LWJGL3 + SDL3) al posto di LWJGL2. Pylon include un `SDL3.dll` desktop Win32: su Xbox quello fa chiudere l'app. Bandit forza il proprio SDL3 CoreWindow (`SDL_VIDEODRIVER=bandit` e `org.lwjgl.sdl.libname`) e usa i JNI `lwjgl.dll` / `lwjgl_opengl.dll` di Pylon, non quelli di Legacy LWJGL3. OpenAL desktop di Pylon viene disabilitato.
 
 ## Versioni bloccate
 
@@ -37,10 +37,10 @@ Per l'APPX, Bandit riutilizza il Java corrente se è già 25. Altrimenti include
 ## Percorso grafico e input
 
 1. Pylon crea `Display` / `Keyboard` / `Mouse` con SDL3.
-2. `natives/oneclient/SDL3.dll` è SDL3-UWP con il driver `bandit`, che crea la finestra tramite `glfwCreateWindow` dello shim Bandit.
+2. Bandit imposta `SDL_DYNAMIC_API` e `-Dorg.lwjgl.sdl.libname` sul `SDL3.dll` UWP (driver `bandit`), che crea la finestra con `glfwCreateWindow`.
 3. Lo shim pubblica il CoreWindow, GameInput e EGL/Mesa.
-4. I nativi LWJGL 3.4.1 di Legacy LWJGL3 forniscono `lwjgl.dll` e `jemalloc.dll`. `glfw.dll` dello shim sovrascrive quello desktop.
-5. OpenAL desktop viene rimosso, come su Soar: su UWP `alcOpenDevice` può bloccare il thread audio.
+4. I JNI `lwjgl.dll` e `lwjgl_opengl.dll` vengono estratti dal JAR di Pylon. Lo `SDL3.dll` desktop nel JAR non viene caricato.
+5. OpenAL desktop di Pylon non viene caricato (`org.lwjgl.openal.libname` fittizio): su UWP `alcOpenDevice` può bloccare o uccidere il processo.
 
 ## Controlli Xbox (1.8.9)
 
@@ -77,7 +77,8 @@ Gli altri profili restano invariati.
 
 | Componente | Stato | Note |
 | --- | --- | --- |
-| Legacy LWJGL3 come mod Fabric | Non caricata | Duplica `org.lwjgl.opengl.Display` con Pylon. I nativi LWJGL 3.4.1 vengono usati. |
+| Legacy LWJGL3 come mod Fabric | Non caricata | Duplica `org.lwjgl.*` con Pylon. I JNI usati sono quelli di Pylon. |
+| SDL3 desktop nel JAR Pylon | Non caricato | Win32; su UWP chiude Bandit. Sostituito dal driver CoreWindow. |
 | WindowsPriorityBoost 1.0.0 | Esclusa | Priorità processo desktop / JNA 5.19. Il compat mod la `breaks`. |
 | PolyPlus 2.6.8 | Inclusa, da verificare su Xbox | Contiene `EOSSDK-Win64-Shipping.dll` e `xaudio2_9redist.dll`. |
 | OpenAL desktop | Rimosso dai nativi | Stesso fail-fast di Soar. L'audio di 1.8.9 può silenziarsi su UWP. |
