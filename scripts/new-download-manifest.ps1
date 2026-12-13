@@ -31,6 +31,14 @@ if (-not $OutputPath) {
     $OutputPath = Join-Path (Get-ConfigPath "PackageContentDir") "download_manifest.tsv"
 }
 
+$oneClient = $null
+if ($Loader -eq "fabric" -and $MinecraftVersion -eq "1.8.9") {
+    $oneClient = Get-Content -LiteralPath (Get-ProjectPath "config/oneclient-1.8.9-ornithe.json") -Raw | ConvertFrom-Json
+    if ($oneClient.fabricLoaderVersion -ne $LoaderVersion) {
+        throw "The OneClient lock specifies Fabric Loader $($oneClient.fabricLoaderVersion), requested $LoaderVersion."
+    }
+}
+
 function Get-Json([string]$Url) {
     $lastError = $null
     for ($attempt = 1; $attempt -le 4; $attempt++) {
@@ -551,7 +559,7 @@ if (-not $version) {
 }
 
 $versionJson = Get-Json $version.url
-$loaderProfile = Get-LoaderProfile $Loader $MinecraftVersion $LoaderVersion
+$loaderProfile = if ($oneClient) { $oneClient } else { Get-LoaderProfile $Loader $MinecraftVersion $LoaderVersion }
 $installProfile = Get-LoaderInstallProfile $Loader $MinecraftVersion $LoaderVersion
 
 $entries = [System.Collections.Generic.List[object]]::new()
@@ -561,8 +569,36 @@ if ($versionJson.downloads.client_mappings) {
     $clientMappings = $versionJson.downloads.client_mappings
     Add-Entry $entries "game/libraries/net/minecraft/client/$MinecraftVersion/client-$MinecraftVersion-mappings.txt" $clientMappings.sha1 ([UInt64]$clientMappings.size) $clientMappings.url
 }
-Add-MinecraftLibraries $versionJson $entries
-if ($Loader -eq "fabric") {
+if ($oneClient) {
+    if ($versionJson.downloads.client.sha1 -ne $oneClient.client.sha1 -or
+        $versionJson.assetIndex.sha1 -ne $oneClient.assetIndex.sha1) {
+        throw "The Mojang client or assets differ from the OneClient lock."
+    }
+
+    foreach ($artifact in @($oneClient.gameLibraries) + @($oneClient.loaderLibraries)) {
+        # The patched loader lives in the APPX. The original JAR would shadow it.
+        if ($artifact.coordinate -like "net.fabricmc:fabric-loader:*") { continue }
+        if ($artifact.url) {
+            Add-Entry $entries "game/libraries/$($artifact.path)" $artifact.sha1 $artifact.size $artifact.url
+        }
+        if ($artifact.windowsNative) {
+            $native = $artifact.windowsNative
+            Add-Entry $entries "game/libraries/$($native.path)" $native.sha1 $native.size $native.url
+        }
+    }
+
+    foreach ($artifact in @($oneClient.mods) + @($oneClient.resourcePacks)) {
+        # These downloads are kept out of the user's profile and are never bundled in the APPX.
+        Add-Entry $entries "game/oneclient/$($artifact.path)" $artifact.sha1 $artifact.size $artifact.url
+    }
+    $legacy = $oneClient.legacyLwjgl3
+    Add-Entry $entries "game/oneclient/compat/$($legacy.path)" $legacy.sha1 $legacy.size $legacy.url
+} else {
+    Add-MinecraftLibraries $versionJson $entries
+}
+if ($oneClient) {
+    $entries = Resolve-LibraryVersionConflicts $entries
+} elseif ($Loader -eq "fabric") {
     Add-FabricLibraries $loaderProfile $entries
     # fabric only, forge and neoforge add their installer's older dupes last and would win here
     $entries = Resolve-LibraryVersionConflicts $entries
@@ -636,7 +672,11 @@ $launchVersion = if ($loaderProfile -and $loaderProfile.PSObject.Properties["id"
 $mainClass = if ($loaderProfile -and $loaderProfile.PSObject.Properties["mainClass"] -and $loaderProfile.PSObject.Properties["mainClass"].Value) { $loaderProfile.PSObject.Properties["mainClass"].Value } else { $versionJson.mainClass }
 $jvmArgs = [System.Collections.Generic.List[string]]::new()
 $gameArgs = [System.Collections.Generic.List[string]]::new()
-if ($Loader -eq "soar") {
+if ($oneClient) {
+    $launchVersion = $oneClient.launchVersion
+    $jvmArgs.AddRange([string[]]$oneClient.jvmArgs)
+    $gameArgs.AddRange([string[]]@("--userProperties", "{}", "--userType", "msa"))
+} elseif ($Loader -eq "soar") {
     $mainClass = "net.minecraft.launchwrapper.Launch"
     $launchVersion = "$MinecraftVersion-soar-$LoaderVersion"
     $null = $gameArgs.Add("--tweakClass")

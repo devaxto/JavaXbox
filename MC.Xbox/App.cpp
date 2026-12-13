@@ -666,7 +666,9 @@ public:
                 selectedInfo.loaderJar.empty() ? L"(none)" : selectedInfo.loaderJar.c_str(),
                 selectedInfo.bundledModsDir.empty() ? L"(none)" : selectedInfo.bundledModsDir.c_str());
             std::wstring unsupportedDetail = TargetProfileText(selectedTarget) + L" is in the catalog, but ";
-            if (selectedInfo.manifestPath.empty()) {
+            if (selectedTarget.supportLevel == L"blocked" && !selectedTarget.notes.empty()) {
+                unsupportedDetail = TargetProfileText(selectedTarget) + L" is unavailable on Xbox. " + selectedTarget.notes;
+            } else if (selectedInfo.manifestPath.empty()) {
                 unsupportedDetail += L"its download manifest is missing from the installed package. Rebuild/reinstall the launcher with per-version manifests enabled.";
             } else if (selectedInfo.assetIndex.empty() || selectedInfo.launchVersion.empty() || selectedInfo.mainClass.empty()) {
                 unsupportedDetail += L"its download manifest is incomplete. Reinstall the latest launcher build.";

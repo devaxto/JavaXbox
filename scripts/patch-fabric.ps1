@@ -1,5 +1,7 @@
 param(
-    [string]$LoaderVersion
+    [string]$LoaderVersion,
+    [string]$JavaHome,
+    [string]$LoaderPath
 )
 
 # patch-fabric.ps1 - Patch fabric-loader to fix Xbox toRealPath() issue
@@ -8,11 +10,13 @@ $ErrorActionPreference = "Stop"
 . (Join-Path $PSScriptRoot "common.ps1")
 
 $root   = Resolve-RepoRoot
-$java   = Resolve-JavaHome
+$java   = if ($JavaHome) { $JavaHome } else { Resolve-JavaHome }
 $gameDir = Get-ConfigPath "GameDir"
 $buildDir = Get-ConfigPath "BuildDir"
 $loaderVersion = if ($LoaderVersion) { $LoaderVersion } else { $ProjectConfig.FabricLoaderVersion }
-$loader = Join-Path $gameDir "libraries\net\fabricmc\fabric-loader\$loaderVersion\fabric-loader-$loaderVersion.jar"
+$loader = if ($LoaderPath) { (Resolve-Path -LiteralPath $LoaderPath).Path } else {
+    Join-Path $gameDir "libraries\net\fabricmc\fabric-loader\$loaderVersion\fabric-loader-$loaderVersion.jar"
+}
 $patch  = Join-Path $root "patch"
 $tmp    = Join-Path $buildDir "patch\$loaderVersion"
 $classesTmp = Join-Path $tmp "classes"
@@ -32,10 +36,12 @@ try {
     $loaderArchive.Dispose()
 }
 
-$jarExe = Join-Path $java "bin\jar.exe"
+$exeSuffix = if ($env:OS -eq "Windows_NT") { ".exe" } else { "" }
+$jarExe = Join-Path $java "bin/jar$exeSuffix"
+$fileSystemPatch = if ($loaderVersion -eq "0.20.1") { "fabric-0.20.1/FileSystemUtil.java" } else { "FileSystemUtil.java" }
 $patchSources = @(
     (Join-Path $patch "LoaderUtil.java"),
-    (Join-Path $patch "FileSystemUtil.java"),
+    (Join-Path $patch $fileSystemPatch),
     (Join-Path $patch "FabricLauncherBase.java")
 )
 if ($hasTinyRemapperOutputConsumer) {
@@ -65,7 +71,7 @@ Ensure-Dir $classesTmp
 Ensure-Dir $jarTmp
 
 Write-Host "Compiling patched Fabric loader classes..."
-& (Join-Path $java "bin\javac.exe") --release 21 -cp $loader -d $classesTmp $patchSources
+& (Join-Path $java "bin/javac$exeSuffix") --release 21 -cp $loader -d $classesTmp $patchSources
 if ($LASTEXITCODE -ne 0) { throw "Compile failed" }
 
 # Repack a fresh JAR instead of updating in place. Repeated ZipArchive updates

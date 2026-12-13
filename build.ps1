@@ -740,6 +740,8 @@ function Ensure-TinyRemapperJar {
 }
 
 $catalog = @(Import-Csv -Path $versionCatalogSource -Delimiter "`t")
+$oneClientTarget = $catalog | Where-Object { $_.minecraftVersion -eq "1.8.9" -and $_.loader -eq "fabric" } | Select-Object -First 1
+$oneClientLockPath = Join-Path $root "config/oneclient-1.8.9-ornithe.json"
 $manifestTargets = @(
     $catalog |
         Where-Object { $_.loader -and $_.loaderVersion -and $_.loaderVersion -ne "selected" -and $_.loaderVersion -ne "none" }
@@ -860,9 +862,13 @@ function Copy-CachedVersionManifest {
     $targetId = "$MinecraftVersion-$Loader-$LoaderVersion"
     $cachePath = Join-Path $manifestCacheRoot "$targetId.tsv"
     $stampPath = "$cachePath.stamp"
+    $manifestInputs = @($manifestGenerator, (Join-Path $root "scripts\common.ps1"))
+    if ($MinecraftVersion -eq "1.8.9" -and $Loader -eq "fabric") {
+        $manifestInputs += $oneClientLockPath
+    }
     $stamp = New-BuildStamp `
         -Values @("download_manifest", $MinecraftVersion, $Loader, $LoaderVersion) `
-        -ContentFiles @($manifestGenerator, (Join-Path $root "scripts\common.ps1"))
+        -ContentFiles $manifestInputs
 
     if (Test-BuildStampCurrent -StampPath $stampPath -Stamp $stamp -RequiredOutputs @($cachePath)) {
         Write-Host "Download manifest up to date: $targetId"
@@ -916,7 +922,7 @@ if (-not $SkipVersionManifests) {
     # Soar cannot launch without its own manifest (libraries + launchwrapper). Always package it.
     foreach ($row in $manifestTargets) {
         $loader = $row.loader.ToLowerInvariant()
-        if ($loader -ne "soar") { continue }
+        if ($loader -ne "soar" -and $row -ne $oneClientTarget) { continue }
         $lv = $row.loaderVersion
         $targetId = "$($row.minecraftVersion)-$loader-$lv"
         $out = Join-Path $manifestsDir "$targetId.tsv"
@@ -926,7 +932,7 @@ if (-not $SkipVersionManifests) {
                 -Loader $loader `
                 -LoaderVersion $lv `
                 -OutputPath $out
-            Write-Host "Packaged required Soar manifest: $targetId.tsv"
+            Write-Host "Packaged required manifest: $targetId.tsv"
         } catch {
             Add-BuildFailure -Stage "Download manifest" -Target $targetId -Reason $_.Exception.Message
             if (Test-Path $out) { Remove-Item -Force $out }
@@ -938,6 +944,8 @@ if (-not $SkipVersionCompat) {
     $versionModsRoot = Join-Path $pkg "runtime\version-mods"
     Ensure-Dir $versionModsRoot
     foreach ($row in $fabricTargets) {
+        # The current compat and controller sources target modern Fabric mappings.
+        if ($row -eq $oneClientTarget) { continue }
         $lv = $row.loaderVersion
         $targetId = "$($row.minecraftVersion)-fabric-$lv"
         if ($targetId -eq $defaultTargetId) { continue }
@@ -1408,6 +1416,18 @@ Copy-Item $xboxSecurityProperties (Join-Path $pkg "xbox_security.properties") -F
 Copy-Item $xboxSecurityJava8Properties (Join-Path $pkg "xbox_security_java8.properties") -Force
 Copy-PackagedJre -JavaHome $jreSrc -PackageRelativeDir "jre" -SecurityPropertiesPath $xboxSecurityProperties
 Copy-PackagedJre -JavaHome $jre21Src -PackageRelativeDir "jre21" -SecurityPropertiesPath $xboxSecurityProperties
+if ($oneClientTarget -and (Get-JavaHomeMajorVersion -JavaHome $jreSrc) -ne 25) {
+    try {
+        $jre25Src = Resolve-JavaHomeExact -MajorVersion 25
+        Copy-PackagedJre -JavaHome $jre25Src -PackageRelativeDir "jre25" -SecurityPropertiesPath $xboxSecurityProperties
+        Build-JavaBaseUwpFilesystemPatch -JavaHome $jre25Src -OutputJar (Join-Path $pkg "java-base-uwp-filesystem-25.jar") -WorkName "java_base_uwp_filesystem_patch_25"
+        Build-JavaZipfsRealpathPatch -JavaHome $jre25Src -OutputJar (Join-Path $pkg "java-zipfs-realpath-25.jar") -WorkName "java_zipfs_realpath_patch_25"
+        Build-JavaDesktopUwpAwtPatch -JavaHome $jre25Src -OutputJar (Join-Path $pkg "java-desktop-uwp-awt-25.jar") -WorkName "java_desktop_uwp_awt_patch_25"
+    } catch {
+        Add-BuildFailure -Stage "Java 25 JRE" -Target "OneClient 1.8.9 Ornithe" -Reason $_.Exception.Message
+        Remove-Item -Recurse -Force (Join-Path $pkg "jre25") -ErrorAction SilentlyContinue
+    }
+}
 try {
     $jre17Src = Resolve-JavaHomeExact -MajorVersion 17
     Copy-PackagedJre -JavaHome $jre17Src -PackageRelativeDir "jre17" -SecurityPropertiesPath $xboxSecurityProperties

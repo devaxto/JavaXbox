@@ -99,6 +99,7 @@ std::wstring Capitalize(std::wstring s) {
 }
 
 std::wstring TargetShortText(const LaunchTarget& target) {
+    if (target.targetId == L"1.8.9-fabric-0.20.1") return target.displayName;
     return target.minecraftVersion + L" / " + Capitalize(target.loader);
 }
 

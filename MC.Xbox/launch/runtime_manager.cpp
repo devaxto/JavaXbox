@@ -39,6 +39,11 @@ static std::wstring RuntimeSeedStamp(const std::wstring& packageDir) {
         L"javaBasePatch21=" + FileStamp(packageDir + L"\\java-base-uwp-filesystem-21.jar") + L"\n" +
         L"zipfsPatch21=" + FileStamp(packageDir + L"\\java-zipfs-realpath-21.jar") + L"\n" +
         L"javaDesktopPatch21=" + FileStamp(packageDir + L"\\java-desktop-uwp-awt-21.jar") + L"\n" +
+        L"jre25Release=" + FileStamp(packageDir + L"\\jre25\\release") + L"\n" +
+        L"jvm25=" + FileStamp(packageDir + L"\\jre25\\bin\\server\\jvm.dll") + L"\n" +
+        L"javaBasePatch25=" + FileStamp(packageDir + L"\\java-base-uwp-filesystem-25.jar") + L"\n" +
+        L"zipfsPatch25=" + FileStamp(packageDir + L"\\java-zipfs-realpath-25.jar") + L"\n" +
+        L"javaDesktopPatch25=" + FileStamp(packageDir + L"\\java-desktop-uwp-awt-25.jar") + L"\n" +
         L"jre8Release=" + FileStamp(packageDir + L"\\jre8\\release") + L"\n" +
         L"jvm8=" + FileStamp(packageDir + L"\\jre8\\bin\\server\\jvm.dll") + L"\n" +
         L"xboxSecurity=" + FileStamp(packageDir + L"\\xbox_security.properties") + L"\n" +
@@ -88,11 +93,18 @@ bool IsLocalRuntimeSeedCurrent(const std::wstring& packageDir, const std::wstrin
         GetFileAttributesW((localDir + L"\\java-zipfs-realpath-21.jar").c_str()) != INVALID_FILE_ATTRIBUTES;
     const bool hasJavaDesktopPatch21 = !packageHasJre21 ||
         GetFileAttributesW((localDir + L"\\java-desktop-uwp-awt-21.jar").c_str()) != INVALID_FILE_ATTRIBUTES;
+    const bool packageHasJre25 =
+        GetFileAttributesW((packageDir + L"\\jre25\\bin\\server\\jvm.dll").c_str()) != INVALID_FILE_ATTRIBUTES;
+    const bool hasJre25 = !packageHasJre25 ||
+        (GetFileAttributesW((localDir + L"\\jre25\\bin\\server\\jvm.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
+         GetFileAttributesW((localDir + L"\\java-base-uwp-filesystem-25.jar").c_str()) != INVALID_FILE_ATTRIBUTES &&
+         GetFileAttributesW((localDir + L"\\java-zipfs-realpath-25.jar").c_str()) != INVALID_FILE_ATTRIBUTES &&
+         GetFileAttributesW((localDir + L"\\java-desktop-uwp-awt-25.jar").c_str()) != INVALID_FILE_ATTRIBUTES);
     const bool packageHasSecureJarHandlerPatch =
         GetFileAttributesW((packageDir + L"\\securejarhandler-uwp-patch.jar").c_str()) != INVALID_FILE_ATTRIBUTES;
     const bool hasSecureJarHandlerPatch = !packageHasSecureJarHandlerPatch ||
         GetFileAttributesW((localDir + L"\\securejarhandler-uwp-patch.jar").c_str()) != INVALID_FILE_ATTRIBUTES;
-    return hasGameSupport && hasNatives && hasGraphics && hasJre && hasJavaBasePatch && hasJavaZipfsPatch && hasJavaDesktopPatch && hasJre21 && hasJavaBasePatch21 && hasJavaZipfsPatch21 && hasJavaDesktopPatch21 && hasSecureJarHandlerPatch;
+    return hasGameSupport && hasNatives && hasGraphics && hasJre && hasJavaBasePatch && hasJavaZipfsPatch && hasJavaDesktopPatch && hasJre21 && hasJavaBasePatch21 && hasJavaZipfsPatch21 && hasJavaDesktopPatch21 && hasJre25 && hasSecureJarHandlerPatch;
 }
 
 static void MarkLocalRuntimeSeedCurrent(const std::wstring& packageDir, const std::wstring& localDir) {
@@ -278,6 +290,7 @@ bool SeedLocalRuntime(
     }
     CopyDirectoryContentsIfNeeded(packageDir + L"\\jre", localDir + L"\\jre");
     CopyDirectoryContentsIfNeeded(packageDir + L"\\jre21", localDir + L"\\jre21");
+    CopyDirectoryContentsIfNeeded(packageDir + L"\\jre25", localDir + L"\\jre25");
     CopyDirectoryContentsIfNeeded(packageDir + L"\\jre17", localDir + L"\\jre17");
     CopyDirectoryContentsIfNeeded(packageDir + L"\\jre8", localDir + L"\\jre8");
     std::wstring xboxSecurityProperties;
@@ -285,7 +298,7 @@ bool SeedLocalRuntime(
     const bool haveModernSecurity = ReadTextFile(packageDir + L"\\xbox_security.properties", xboxSecurityProperties);
     const bool haveJava8Security = ReadTextFile(packageDir + L"\\xbox_security_java8.properties", xboxSecurityJava8Properties);
     if (haveModernSecurity || haveJava8Security) {
-        const std::wstring runtimeDirs[] = { L"jre", L"jre21", L"jre17", L"jre8" };
+        const std::wstring runtimeDirs[] = { L"jre", L"jre25", L"jre21", L"jre17", L"jre8" };
         for (const std::wstring& runtimeDir : runtimeDirs) {
             const bool java8Dir = runtimeDir == L"jre8";
             const std::wstring& props =
@@ -321,10 +334,13 @@ bool SeedLocalRuntime(
     CopyFileIfNeeded(packageDir + L"\\xbox_security_java8.properties", localDir + L"\\xbox_security_java8.properties");
     CopyFileIfNeeded(packageDir + L"\\java-base-uwp-filesystem.jar", localDir + L"\\java-base-uwp-filesystem.jar");
     CopyFileIfNeeded(packageDir + L"\\java-base-uwp-filesystem-21.jar", localDir + L"\\java-base-uwp-filesystem-21.jar");
+    CopyFileIfNeeded(packageDir + L"\\java-base-uwp-filesystem-25.jar", localDir + L"\\java-base-uwp-filesystem-25.jar");
     CopyFileIfNeeded(packageDir + L"\\java-zipfs-realpath.jar", localDir + L"\\java-zipfs-realpath.jar");
     CopyFileIfNeeded(packageDir + L"\\java-zipfs-realpath-21.jar", localDir + L"\\java-zipfs-realpath-21.jar");
+    CopyFileIfNeeded(packageDir + L"\\java-zipfs-realpath-25.jar", localDir + L"\\java-zipfs-realpath-25.jar");
     CopyFileIfNeeded(packageDir + L"\\java-desktop-uwp-awt.jar", localDir + L"\\java-desktop-uwp-awt.jar");
     CopyFileIfNeeded(packageDir + L"\\java-desktop-uwp-awt-21.jar", localDir + L"\\java-desktop-uwp-awt-21.jar");
+    CopyFileIfNeeded(packageDir + L"\\java-desktop-uwp-awt-25.jar", localDir + L"\\java-desktop-uwp-awt-25.jar");
     CopyFileIfNeeded(packageDir + L"\\securejarhandler-uwp-patch.jar", localDir + L"\\securejarhandler-uwp-patch.jar");
     if (progress) {
         progress(L"Runtime ready", L"Starting Minecraft", 1.0f);
@@ -1089,6 +1105,19 @@ JavaRuntimeInfo ResolveJavaRuntimeInfo(
         info.packageRelativeDir = L"jre21";
         info.javaBasePatchName = L"java-base-uwp-filesystem-21.jar";
         info.zipfsPatchName = L"java-zipfs-realpath-21.jar";
+    } else if (id == L"java25") {
+        std::wstring release;
+        if (ReadTextFile(packageDir + L"\\jre\\release", release) &&
+            (release.find(L"JAVA_VERSION=\"25.") != std::wstring::npos ||
+             release.find(L"JAVA_VERSION=\"25\"") != std::wstring::npos)) {
+            info.packageRelativeDir = L"jre";
+            info.javaBasePatchName = L"java-base-uwp-filesystem.jar";
+            info.zipfsPatchName = L"java-zipfs-realpath.jar";
+        } else {
+            info.packageRelativeDir = L"jre25";
+            info.javaBasePatchName = L"java-base-uwp-filesystem-25.jar";
+            info.zipfsPatchName = L"java-zipfs-realpath-25.jar";
+        }
     } else if (id == L"java17" || id == L"jdk17" || id == L"17") {
         info.runtimeId = L"java17";
         info.packageRelativeDir = L"jre17";
@@ -1205,7 +1234,9 @@ MinecraftVersionInfo ResolveVersionInfo(const std::wstring& packageDir, const st
 
     LoaderFinalizeVersionInfo(info, target, packageDir, def);
     // every loader finalizer assigns supported outright, so this lands after the call
-    if (!info.missingBundledModsDir.empty()) info.supported = false;
+    if (!info.missingBundledModsDir.empty() || target.supportLevel == L"blocked") {
+        info.supported = false;
+    }
     return info;
 }
 

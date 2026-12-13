@@ -1,0 +1,79 @@
+name: OneClient x64 build verification
+
+on:
+  push:
+    branches:
+      - oneclient-1.8.9-ornithe
+  pull_request:
+    paths:
+      - ".github/workflows/oneclient-x64.yml"
+      - "build.ps1"
+      - "config/oneclient-1.8.9-ornithe.json"
+      - "config/versions.tsv"
+      - "MC.Xbox/**"
+      - "patch/**"
+      - "scripts/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: "17"
+          architecture: x64
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: "21"
+          architecture: x64
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: "25"
+          architecture: x64
+
+      - name: Verify the OneClient download and remap
+        shell: pwsh
+        run: |
+          $cache = Join-Path $env:RUNNER_TEMP "oneclient"
+          .\scripts\get-oneclient-dependencies.ps1 -Destination $cache
+          .\scripts\tests\test-oneclient-remap.ps1 -DependencyDir $cache -JavaHome $env:JAVA_HOME
+
+      - name: Build and verify the x64 APPX
+        shell: powershell
+        run: |
+          .\scripts\setup.ps1
+          .\build.ps1 -SkipStopAppProcesses -SkipVersionManifests -SkipVersionCompat -AppxVersion 1.0.0.0
+          $appx = Get-Item -LiteralPath "output\BanditLauncher_1.0.0.0.appx"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($appx.FullName)
+          try {
+            $entry = $zip.GetEntry("AppxManifest.xml")
+            $reader = [IO.StreamReader]::new($entry.Open())
+            try { [xml]$manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            if ($manifest.Package.Identity.ProcessorArchitecture -ne "x64") {
+              throw "Expected an x64 APPX."
+            }
+            $expected = @(
+              "jre/bin/server/jvm.dll",
+              "java-base-uwp-filesystem.jar",
+              "java-zipfs-realpath.jar",
+              "java-desktop-uwp-awt.jar",
+              "runtime/manifests/1.8.9-fabric-0.20.1.tsv",
+              "runtime/libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar",
+              "natives/glfw.dll"
+            )
+            foreach ($path in $expected) {
+              if (-not $zip.GetEntry($path)) { throw "APPX missing $path." }
+            }
+          } finally {
+            $zip.Dispose()
+          }

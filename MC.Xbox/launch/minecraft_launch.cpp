@@ -1358,7 +1358,9 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
             WriteLogF(L"Java ZipFS realpath patch missing: %s", javaZipfsPatch.c_str());
         }
         const bool useJava21DesktopPatch = selectedJavaBasePatchName.find(L"-21.jar") != std::wstring::npos;
-        const std::wstring javaDesktopPatchName = useJava21DesktopPatch ? L"java-desktop-uwp-awt-21.jar" : L"java-desktop-uwp-awt.jar";
+        const std::wstring javaDesktopPatchName = packagedJreRelativeDir == L"jre25"
+            ? L"java-desktop-uwp-awt-25.jar"
+            : (useJava21DesktopPatch ? L"java-desktop-uwp-awt-21.jar" : L"java-desktop-uwp-awt.jar");
         const std::wstring localJavaDesktopPatch = exeDir + L"\\" + javaDesktopPatchName;
         const std::wstring packagedJavaDesktopPatch = packageDir + L"\\" + javaDesktopPatchName;
         const std::wstring javaDesktopPatch =
