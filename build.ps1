@@ -846,6 +846,12 @@ Copy-Item $shimDll (Join-Path $pkg "natives\glfw.dll") -Force
 Copy-Item $mouseSupportDll (Join-Path $pkg "mouse_support.dll") -Force
 Copy-Item $mouseSupportDll (Join-Path $pkg "natives\mouse_support.dll") -Force
 
+if ($oneClientTarget) {
+    & (Join-Path $root "oneclient_uwp/build_sdl.ps1") `
+        -GlfwLibrary (Join-Path $glfwBuildDir "glfw_uwp.lib") `
+        -OutputDir (Join-Path $pkg "natives/oneclient")
+}
+
 $lwjgl2BuildDir = Join-Path $buildDir "lwjgl2_shim"
 $lwjgl2Dll = Join-Path $lwjgl2BuildDir "lwjgl.dll"
 try {

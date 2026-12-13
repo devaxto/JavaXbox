@@ -11,6 +11,8 @@ on:
       - "config/oneclient-1.8.9-ornithe.json"
       - "config/versions.tsv"
       - "MC.Xbox/**"
+      - "oneclient_uwp/**"
+      - "glfw_shim/**"
       - "patch/**"
       - "scripts/**"
   workflow_dispatch:
@@ -77,7 +79,8 @@ jobs:
               "java-desktop-uwp-awt.jar",
               "runtime/manifests/1.8.9-fabric-0.20.1.tsv",
               "runtime/libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar",
-              "natives/glfw.dll"
+              "natives/glfw.dll",
+              "natives/oneclient/SDL3.dll"
             )
             $paths = $zip.Entries | ForEach-Object { $_.FullName.Replace('\', '/') }
             foreach ($path in $expected) {
