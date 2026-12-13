@@ -807,8 +807,10 @@ public:
         std::wstring nativesDir;
         if (PrepareTargetNativeDir(effManifestPath, exeDir, packageDir, versionInfo.targetId, targetNativesDir)) {
             nativesDir = targetNativesDir;
-        } else if (versionInfo.loader == L"soar") {
-            WriteLogF(L"Soar native prep failed for target=%s; refusing LWJGL3 natives fallback", versionInfo.targetId.c_str());
+        } else if (versionInfo.loader == L"soar" || IsOneClientTarget(versionInfo.targetId)) {
+            WriteLogF(L"%s native prep failed for target=%s; refusing generic natives fallback",
+                versionInfo.loader == L"soar" ? L"Soar" : L"OneClient",
+                versionInfo.targetId.c_str());
             AuthScreenRenderer failedRendererInstance;
             AuthScreenRenderer* failedRenderer = nullptr;
             if (failedRendererInstance.Initialize(g_authWindow.Get())) {
@@ -819,7 +821,9 @@ public:
                 failedRenderer,
                 failedState,
                 L"Launch failed",
-                L"Soar natives could not be prepared. Check logs for LWJGL2 shim / OpenAL details.",
+                versionInfo.loader == L"soar"
+                    ? L"Soar natives could not be prepared. Check logs for LWJGL2 shim / OpenAL details."
+                    : L"OneClient natives could not be prepared. Check logs for GLFW, SDL3, and Legacy LWJGL3 details.",
                 1.0f);
             SleepWithAuthUi(failedRenderer, failedState, 6000);
             continue;

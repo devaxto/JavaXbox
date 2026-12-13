@@ -12,3 +12,4 @@ void FabricFinalizeVersionInfo(
     const LaunchTarget& defaultTarget);
 void FabricCollectExtraClasspathJars(const LoaderPreLaunchContext& ctx, std::vector<std::wstring>& jars);
 void FabricAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string>& vmOptions);
+void FabricBeforeLaunch(const LoaderPreLaunchContext& ctx);

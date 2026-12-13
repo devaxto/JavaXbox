@@ -181,6 +181,7 @@ Changing the default target requires updating `scripts/config.ps1` and usually `
 | --- | --- |
 | `glfw_shim/` | Replaces desktop `glfw.dll` behavior for UWP windowing, input, and EGL. |
 | `lwjgl2_shim/` | Replaces desktop LWJGL2 `lwjgl.dll` for Soar 1.8.9 Display/WGL on UWP. |
+| `oneclient_uwp/` | CoreWindow SDL3 driver, OneClient UWP compat mod, and Xbox control mapping for 1.8.9 Ornithe. |
 | `compat_mod/` | Fabric compatibility mod: filesystem, graphics, and sandbox fixes per target. |
 | `controller_mod/` | Shared controller core plus loader-specific controller mods built into `runtime/version-mods/<target-id>/`. |
 | `patch/` | Supplies patched Fabric Loader classes and securejarhandler UWP changes packaged into the APPX. |

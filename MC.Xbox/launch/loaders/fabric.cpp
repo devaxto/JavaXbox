@@ -2,9 +2,56 @@
 
 #include "loader_common.h"
 #include "minecraft_launch.h"
+#include "profiles.h"
 #include "runtime_config.h"
 
 #include "launcher_common.h"
+
+static bool OneClientSkipModFile(const std::wstring& fileName) {
+    const std::wstring lower = ToLowerW(fileName);
+    return lower.find(L"windowspriorityboost") != std::wstring::npos ||
+        lower.find(L"legacy-lwjgl3") != std::wstring::npos;
+}
+
+static void CopyOneClientDownloadedMods(const std::wstring& srcDir, const std::wstring& dstDir) {
+    EnsureDirectoryTree(dstDir);
+    WIN32_FIND_DATAW fd = {};
+    const HANDLE h = FindFirstFileW((srcDir + L"\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        if (fd.cFileName[0] == L'.' && (fd.cFileName[1] == 0 || (fd.cFileName[1] == L'.' && fd.cFileName[2] == 0))) {
+            continue;
+        }
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        if (OneClientSkipModFile(fd.cFileName)) {
+            WriteLogF(L"Skipping OneClient desktop-only mod: %s", fd.cFileName);
+            continue;
+        }
+        const std::wstring src = srcDir + L"\\" + fd.cFileName;
+        const std::wstring dst = dstDir + L"\\" + fd.cFileName;
+        CopyFileW(src.c_str(), dst.c_str(), FALSE);
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+}
+
+static void CopyOneClientResourcePacks(const std::wstring& srcDir, const std::wstring& dstDir) {
+    if (!DirectoryExists(srcDir)) return;
+    EnsureDirectoryTree(dstDir);
+    WIN32_FIND_DATAW fd = {};
+    const HANDLE h = FindFirstFileW((srcDir + L"\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        if (fd.cFileName[0] == L'.' && (fd.cFileName[1] == 0 || (fd.cFileName[1] == L'.' && fd.cFileName[2] == 0))) {
+            continue;
+        }
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        const std::wstring src = srcDir + L"\\" + fd.cFileName;
+        const std::wstring dst = dstDir + L"\\" + fd.cFileName;
+        CopyFileW(src.c_str(), dst.c_str(), FALSE);
+        WriteLogF(L"Seeded OneClient resource pack %s", fd.cFileName);
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+}
 
 void FabricFinalizeVersionInfo(
     MinecraftVersionInfo& info,
@@ -15,7 +62,7 @@ void FabricFinalizeVersionInfo(
         target.loaderVersion + L"\\fabric-loader-" + target.loaderVersion + L".jar";
 
     if (info.mainClass.empty()) info.mainClass = L"net.fabricmc.loader.impl.launch.knot.KnotClient";
-    if (target.targetId != L"1.8.9-fabric-0.20.1") {
+    if (!IsOneClientTarget(target)) {
         info.extraJvmArgs.clear();
         info.extraGameArgs.clear();
     }
@@ -27,6 +74,22 @@ void FabricFinalizeVersionInfo(
     info.supported = !info.manifestPath.empty() &&
         !info.assetIndex.empty() && !info.launchVersion.empty() &&
         !info.mainClass.empty() && !info.loaderJar.empty() && !info.bundledModsDir.empty();
+}
+
+void FabricBeforeLaunch(const LoaderPreLaunchContext& ctx) {
+    if (!IsOneClientTarget(ctx.versionInfo.targetId)) return;
+
+    const std::wstring downloadedMods = ctx.exeDir + L"\\game\\oneclient\\mods";
+    const std::wstring stagedMods = ctx.exeDir + L"\\runtime\\oneclient-mods";
+    if (DirectoryExists(downloadedMods)) {
+        CopyOneClientDownloadedMods(downloadedMods, stagedMods);
+        WriteLogF(L"Staged OneClient 1.8.9 Ornithe mods from %s", downloadedMods.c_str());
+    } else {
+        WriteLogF(L"OneClient mods have not been downloaded yet: %s", downloadedMods.c_str());
+    }
+    CopyOneClientResourcePacks(
+        ctx.exeDir + L"\\game\\oneclient\\resourcepacks",
+        ctx.gameDir + L"\\resourcepacks");
 }
 
 void FabricCollectExtraClasspathJars(const LoaderPreLaunchContext& ctx, std::vector<std::wstring>& jars) {
@@ -49,6 +112,11 @@ void FabricAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string>& 
     std::vector<std::wstring> fabricAddMods;
     if (DirectoryExists(ctx.bundledModsDir)) {
         fabricAddMods.push_back(ctx.bundledModsDir);
+    }
+    const std::wstring oneClientMods = ctx.exeDir + L"\\runtime\\oneclient-mods";
+    if (IsOneClientTarget(ctx.minecraftVersion + L"-fabric-" + ctx.loaderVersion) &&
+        DirectoryExists(oneClientMods)) {
+        fabricAddMods.push_back(oneClientMods);
     }
     if (ctx.launchVersion.find(L"fabric-loader-0.14.") != std::wstring::npos &&
         DirectoryExists(ctx.userModsDir)) {

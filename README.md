@@ -81,6 +81,7 @@ minecraft version + loader + loader version
 | `1.20.1 + Forge 47.4.20` | Experimental | Initial Forge provider with bundled controller mod. Uses Java 21. |
 | `1.19.2 + Fabric 0.14.25` | Testing | Base game and controller support have been tested. Uses Java 21. |
 | `1.16.5 + Fabric 0.14.25` | Testing | Legacy target under active validation. Uses Java 21 and the built in controller layer. |
+| `1.8.9 + Fabric/Ornithe 0.20.1` | Experimental | Official OneClient 1.8.9 Ornithe pack. Java 25, Pylon/SDL3 on the Bandit GLFW CoreWindow, Legacy LWJGL3 natives, Xbox controls in the SDL driver. See [docs/ONECLIENT-1.8.9.md](docs/ONECLIENT-1.8.9.md). |
 
 Other catalog entries (additional Forge versions, older vanilla targets, and future loaders) may appear in the launcher before their launch providers are finished. Fabric is the most mature path today; NeoForge and Forge 1.20.1 are experimental.
 
@@ -96,10 +97,11 @@ Other catalog entries (additional Forge versions, older vanilla targets, and fut
 
 **Downloads and storage**
 
-- Dynamic official Minecraft, asset, library, Fabric, Forge, and NeoForge downloads into UWP `LocalState`.
+- Dynamic official Minecraft, asset, library, Fabric, Forge, NeoForge, and OneClient 1.8.9 Ornithe downloads into UWP `LocalState`.
 - Persistent isolated profile storage under UWP `LocalState`.
 - Packaged current Java runtime (JDK 21 or newer) for the default target.
 - Bundled Java 21 and optional Java 17 runtimes for mods and targets that require them.
+- Java 25 for OneClient 1.8.9 Ornithe, either as the packaged current runtime or as a separate `jre25`.
 
 **Mods and content**
 
@@ -119,6 +121,7 @@ Other catalog entries (additional Forge versions, older vanilla targets, and fut
 - Native USB mouse when the Xbox delivers GameInput mouse readings to the app (no companion required).
 - GameInput based controller support through the GLFW shim.
 - Bundled Bandit controller layer for every supported Fabric target from `1.16.5` through `1.21.11`, `1.20.1` Forge, and `1.21.1` NeoForge.
+- Xbox controls for OneClient 1.8.9 mapped in the Bandit SDL3 CoreWindow driver (not Yarn mixins).
 - Shared controller settings at `config/bandit-controller.properties` (deadzones, look speed, toggle crouch/sprint).
 
 **Diagnostics and file access**
@@ -244,6 +247,7 @@ These are the main areas still being worked on for the pre release:
 - Chunk loading can still be choppy on some older versions.
 - Some Java diagnostics may warn because the sandbox does not look like desktop Windows.
 - Legacy graphics and controller support are still being tuned.
+- OneClient 1.8.9 Ornithe is experimental. Overlay, audio, and PolyPlus EOS/XAudio still need a physical Xbox. See [docs/ONECLIENT-1.8.9.md](docs/ONECLIENT-1.8.9.md).
 
 ## Videos And Streaming
 
@@ -263,6 +267,7 @@ Detailed build, patching, architecture, compatible mods, FAQs and legal notes li
 
 - [Building](docs/BUILDING.md): requirements, cache setup, packaging, nightly workflow.
 - [Architecture](docs/ARCHITECTURE.md): UWP host layout, launch flow, and loader modules.
+- [OneClient 1.8.9 Ornithe](docs/ONECLIENT-1.8.9.md): locked pack versions, Pylon/SDL3 path, and Xbox-only limits.
 - [Patching notes](docs/PATCHING.md): why Fabric, GLFW, and sandbox patches exist.
 - [Legal notes](docs/LEGAL.md): licensing, redistribution, and nightly package rules.
 - [Privacy](docs/PRIVACY.md): account data, opt-in telemetry, and the local network servers.
@@ -291,6 +296,7 @@ To preview or apply cleanup:
 | --- | --- |
 | `MC.Xbox/` | UWP host app: sign in, launcher UI, downloads, profiles, mods, and JVM launch. |
 | `glfw_shim/` | Replacement `glfw.dll` for UWP windowing, input, gamepad state, and EGL. |
+| `oneclient_uwp/` | CoreWindow SDL3 driver, OneClient UWP compat mod, and Xbox control mapping for 1.8.9 Ornithe. |
 | `mouse_support/` | Standalone `mouse_support.dll` that owns relay mouse input; linked into the GLFW shim and loaded by the launcher. |
 | `compat_mod/` | Fabric compatibility mod for Minecraft, mod, filesystem, and graphics fixes. |
 | `controller_mod/` | Shared controller core plus Fabric and Forge Xbox controller mods built under `runtime/version-mods/`. |

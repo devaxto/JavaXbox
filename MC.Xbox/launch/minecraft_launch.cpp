@@ -1132,6 +1132,15 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     const std::wstring launcherOverrideDir = gameDir + L"\\launcher-overrides";
     const std::wstring packagedNativesDir = packageDir + L"\\natives";
     const bool soarLoader = loaderId == LoaderId::Soar;
+    const bool oneClientLoader = loaderId == LoaderId::Fabric &&
+        minecraftVersion == L"1.8.9" &&
+        loaderVersion == L"0.20.1";
+    if (oneClientLoader) {
+        SetEnvironmentVariableW(L"SDL_VIDEODRIVER", L"bandit");
+        SetEnvironmentVariableW(L"MC_LEGACY_OPENGL_CONTEXT", L"1");
+        SetEnvironmentVariableW(L"MC_OPENGL_BASE_CONTEXT", L"1");
+        WriteLog(L"OneClient 1.8.9: SDL_VIDEODRIVER=bandit (Pylon on the GLFW CoreWindow)");
+    }
     if (soarLoader) {
         SetEnvironmentVariableW(L"MC_SOAR_SKIP_DOWNLOADS", L"1");
         SetEnvironmentVariableW(L"MC_SOAR_SKIP_MENU_SPLASH", L"1");
@@ -1178,9 +1187,10 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
             (packagedNativesReady ? packagedNativesDir : nativesDir));
     const std::wstring lwjglGlfwDll = lwjglNativeDir + L"\\glfw.dll";
     // 1.8.9 ships Log4j 2.0-beta9; client-uwp.xml uses Tracy / {nolookups} and kills startup.
-    std::wstring logConfigPath = exeDir + L"\\game\\log_configs\\" + (soarLoader ? L"client-1.8.9.xml" : L"client-uwp.xml");
-    if (soarLoader && GetFileAttributesW(logConfigPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
-        WriteLogF(L"Soar log4j config missing at %s; falling back to client-uwp.xml", logConfigPath.c_str());
+    std::wstring logConfigPath = exeDir + L"\\game\\log_configs\\" +
+        ((soarLoader || oneClientLoader) ? L"client-1.8.9.xml" : L"client-uwp.xml");
+    if ((soarLoader || oneClientLoader) && GetFileAttributesW(logConfigPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        WriteLogF(L"1.8.9 log4j config missing at %s; falling back to client-uwp.xml", logConfigPath.c_str());
         logConfigPath = exeDir + L"\\game\\log_configs\\client-uwp.xml";
     }
     const std::wstring fabricLogPath = gameDir + L"\\logs\\fabric-loader.log";
@@ -1402,10 +1412,12 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
         WriteLogF(L"java.security.properties override: %s", securityProps.c_str());
     }
     vmOptionStorage.push_back("-Djava.security.egd=file:/dev/urandom");
-    // LWJGL2 / Soar needs a real AWT display path; headless breaks early startup.
-    if (loaderId == LoaderId::Soar) {
+    // LWJGL2 / Soar and Pylon/SDL need a real display path; headless breaks window creation.
+    if (loaderId == LoaderId::Soar || oneClientLoader) {
         vmOptionStorage.push_back("-Djava.awt.headless=false");
-        WriteLog(L"Soar: java.awt.headless=false for LWJGL2 Display");
+        WriteLog(oneClientLoader
+            ? L"OneClient: java.awt.headless=false for Pylon/SDL Display"
+            : L"Soar: java.awt.headless=false for LWJGL2 Display");
     } else {
         vmOptionStorage.push_back("-Djava.awt.headless=true");
     }

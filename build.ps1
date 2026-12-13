@@ -850,6 +850,14 @@ if ($oneClientTarget) {
     & (Join-Path $root "oneclient_uwp/build_sdl.ps1") `
         -GlfwLibrary (Join-Path $glfwBuildDir "glfw_uwp.lib") `
         -OutputDir (Join-Path $pkg "natives/oneclient")
+    $oneClientModsDir = Join-Path $pkg "runtime\version-mods\1.8.9-fabric-0.20.1"
+    Ensure-Dir $oneClientModsDir
+    try {
+        & (Join-Path $root "oneclient_uwp\build_compat.ps1") -OutputDir $oneClientModsDir
+    } catch {
+        Add-BuildFailure -Stage "OneClient UWP compat" -Target "1.8.9-fabric-0.20.1" -Reason $_.Exception.Message
+        if (Test-Path $oneClientModsDir) { Remove-Item -Recurse -Force $oneClientModsDir }
+    }
 }
 
 $lwjgl2BuildDir = Join-Path $buildDir "lwjgl2_shim"
@@ -982,7 +990,8 @@ if (-not $SkipVersionCompat) {
     $versionModsRoot = Join-Path $pkg "runtime\version-mods"
     Ensure-Dir $versionModsRoot
     foreach ($row in $fabricTargets) {
-        # The current compat and controller sources target modern Fabric mappings.
+        # OneClient 1.8.9 uses Calamus mappings. The modern compat/controller sources
+        # target Yarn/intermediary and are replaced by oneclient_uwp/build_compat.ps1.
         if ($row -eq $oneClientTarget) { continue }
         $lv = $row.loaderVersion
         $targetId = "$($row.minecraftVersion)-fabric-$lv"

@@ -53,7 +53,7 @@ minecraftVersion	displayName	loader	loaderVersion	javaRuntime	supportLevel	contr
 1.19.2	1.19.2 Fabric	fabric	0.14.25	java21	testing	fabric	Legacy target retained
 1.18.2	1.18.2 Forge	forge	40.2.27	java17	experimental	none	Legacy target retained
 1.16.5	1.16.5 Fabric	fabric	0.14.25	java21	testing	fabric	Legacy target retained
-1.8.9	OneClient 1.8.9 Ornithe	fabric	0.20.1	java25	blocked	none	Pylon SDL3 overlaps Legacy LWJGL3 and is required by OneConfig and PolyCompose.
+1.8.9	OneClient 1.8.9 Ornithe	fabric	0.20.1	java25	experimental	sdl	Official OneClient pack on Pylon/SDL3 backed by the Bandit GLFW CoreWindow. Legacy LWJGL3 supplies LWJGL 3.4.1 natives. Xbox controls are mapped in the SDL driver.
 1.8.9	1.8.9 Soar	soar	7.1.2	legacy	experimental	none	Soar Client as Bandit-launched 1.8.9
 1.12.2	1.12.2 Forge	forge	selected	legacy	experimental	none	Legacy provider not implemented yet
 1.12.2	1.12.2 Vanilla	vanilla	none	legacy	experimental	none	Legacy provider not implemented yet

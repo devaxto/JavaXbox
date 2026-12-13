@@ -15,6 +15,8 @@ on:
       - "scripts/**"
       - "log_configs/**"
       - "mesa-runtime/**"
+      - "oneclient_uwp/**"
+      - "config/**"
       - "build.ps1"
       - "xbox_security.properties"
   workflow_dispatch:
@@ -70,6 +72,13 @@ jobs:
           distribution: microsoft
           java-version: "25"
 
+      - name: Export JDK 25 path
+        shell: powershell
+        run: |
+          "JAVA25_HOME=$env:JAVA_HOME" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "JDK25_HOME=$env:JAVA_HOME" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "JDK 25: $env:JAVA_HOME"
+
       - name: Clean generated outputs
         shell: powershell
         run: .\scripts\clean.ps1 -Apply
@@ -92,7 +101,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: staging/cache/manifests
-          key: manifests-${{ runner.os }}-${{ hashFiles('config/versions.tsv', 'scripts/new-download-manifest.ps1', 'scripts/common.ps1') }}
+          key: manifests-${{ runner.os }}-${{ hashFiles('config/versions.tsv', 'config/oneclient-1.8.9-ornithe.json', 'scripts/new-download-manifest.ps1', 'scripts/common.ps1') }}
           restore-keys: |
             manifests-${{ runner.os }}-
 

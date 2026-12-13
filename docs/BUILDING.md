@@ -99,6 +99,21 @@ For adding another playable Forge target, add it to `config\versions.tsv`, exten
 
 **LWJGL is 3.4.1 and its natives are listed differently.** Mojang lists each platform's LWJGL natives for `26.2` as its own library entry sharing the base artifact's maven key. `Add-LibraryJar` in `scripts\setup.ps1` drops every `-natives-` entry for that reason: without the filter, `natives-linux` sorts first, wins the maven dedupe, and takes LWJGL's classes off the generated classpath.
 
+### OneClient 1.8.9 Ornithe
+
+The catalog also includes experimental **OneClient 1.8.9 Fabric/Ornithe**. It is not the default target. Details, locked versions, and Xbox-only limits are in [ONECLIENT-1.8.9.md](ONECLIENT-1.8.9.md).
+
+- Java 25 is required. `Resolve-JavaHomeForMinecraft` selects it when the Minecraft version is `1.8.9` and the loader is `0.20.1`. Soar 1.8.9 still uses Java 8.
+- Official Fabric installer metadata has no 1.8.9 + 0.20.1 profile. `scripts\setup.ps1` stages Calamus Intermediary Gen 2 and the locked loader libraries from `config\oneclient-1.8.9-ornithe.json` instead.
+- Yarn compatibility and controller mixins are skipped. Xbox controls live in `oneclient_uwp\bandit_sdl_video.c`.
+- The APPX ships GLFW, Bandit's SDL3 CoreWindow driver, and the OneClient UWP compat mod. Official mods, the 1.8.9 client, and Legacy LWJGL3 are downloaded after Microsoft sign-in.
+
+Verify the lockfile without a Windows SDK:
+
+```powershell
+.\scripts\tests\test-oneclient-lockfile.ps1
+```
+
 ## UWP host source layout
 
 The UWP host is no longer a single `App.cpp` monolith. `MC.Xbox\App.cpp` keeps the UWP shell and `Run()` orchestration. Feature code lives in folders compiled by `build.ps1`:

@@ -26,7 +26,7 @@ $nativesDir = if ($MinecraftVersion -and $MinecraftVersion -ne $ProjectConfig.Mi
 $toolsDir = Get-ConfigPath "ToolsDir"
 $notesDir = Get-ConfigPath "NotesDir"
 $assetIndex = if ($AssetIndex) { $AssetIndex } else { "" }
-$javaHome = Resolve-JavaHomeForMinecraft -MinecraftVersion $version
+$javaHome = Resolve-JavaHomeForMinecraft -MinecraftVersion $version -LoaderVersion $loaderVersion
 $javaExe = Join-Path $javaHome "bin\java.exe"
 
 function Get-SafeFileName {
@@ -265,30 +265,72 @@ if (-not $nativeDlls) {
     throw "No native DLLs were prepared under $nativesDir."
 }
 
-Write-Host "=== Downloading Fabric installer ==="
-$fabricMetadata = [xml](Invoke-WebRequest -UseBasicParsing -Uri "https://maven.fabricmc.net/net/fabricmc/fabric-installer/maven-metadata.xml").Content
-$installerVersion = $fabricMetadata.metadata.versioning.release
-if (-not $installerVersion) {
-    $installerVersion = $fabricMetadata.metadata.versioning.latest
-}
-if (-not $installerVersion) {
-    throw "Could not determine Fabric installer version from Maven metadata."
-}
+$isOneClient = ($version -eq "1.8.9" -and $loaderVersion -eq "0.20.1")
+if ($isOneClient) {
+    Write-Host "=== Installing OneClient 1.8.9 Ornithe from the locked Polyfrost catalog ==="
+    $oneClientCache = Join-Path (Get-ConfigPath "CacheDir") "oneclient-1.8.9-ornithe"
+    & (Join-Path $root "scripts\get-oneclient-dependencies.ps1") -Destination $oneClientCache
 
-$installerJar = Join-Path $toolsDir "fabric-installer.jar"
-$installerUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/$installerVersion/fabric-installer-$installerVersion.jar"
-Save-RemoteFile -Uri $installerUrl -Path $installerJar
+    $lock = Get-Content -LiteralPath (Get-ProjectPath "config/oneclient-1.8.9-ornithe.json") -Raw | ConvertFrom-Json
+    $srcLibs = Join-Path $oneClientCache "libraries"
+    Get-ChildItem -LiteralPath $srcLibs -Recurse -File | ForEach-Object {
+        $rel = $_.FullName.Substring($srcLibs.Length).TrimStart([char[]]('\', '/'))
+        $dst = Join-Path $gameDir ("libraries\" + $rel)
+        Ensure-Dir (Split-Path $dst -Parent)
+        Copy-Item -LiteralPath $_.FullName -Destination $dst -Force
+    }
 
-Write-Host "=== Installing Fabric loader $loaderVersion for Minecraft $version ==="
-& $javaExe -jar $installerJar client -dir $gameDir -mcversion $version -loader $loaderVersion -launcher win32 -noprofile
-if ($LASTEXITCODE -ne 0) {
-    throw "Fabric installer failed."
-}
+    $clientSrc = Join-Path $oneClientCache "versions\1.8.9\client.jar"
+    $clientDst = Join-Path $gameDir "versions\$version\$version.jar"
+    Ensure-Dir (Split-Path $clientDst -Parent)
+    if (-not (Test-Path -LiteralPath $clientDst)) {
+        Copy-Item -LiteralPath $clientSrc -Destination $clientDst -Force
+    }
 
-Write-Host "=== Patching Fabric loader $loaderVersion for cache preparation ==="
-& (Join-Path $root "scripts\patch-fabric.ps1") -LoaderVersion $loaderVersion
-if ($LASTEXITCODE -ne 0) {
-    throw "Fabric loader patch failed."
+    $profileDir = Join-Path $gameDir "versions\fabric-loader-$loaderVersion-$version"
+    Ensure-Dir $profileDir
+    $libraries = @($lock.loaderLibraries | ForEach-Object { @{ name = [string]$_.coordinate } })
+    $profile = [ordered]@{
+        id = [string]$lock.launchVersion
+        inheritsFrom = "1.8.9"
+        mainClass = [string]$lock.mainClass
+        libraries = $libraries
+    }
+    [System.IO.File]::WriteAllText(
+        (Join-Path $profileDir "fabric-loader-$loaderVersion-$version.json"),
+        ($profile | ConvertTo-Json -Depth 8))
+
+    Write-Host "=== Patching Fabric loader $loaderVersion for OneClient cache preparation ==="
+    & (Join-Path $root "scripts\patch-fabric.ps1") -LoaderVersion $loaderVersion
+    if ($LASTEXITCODE -ne 0) {
+        throw "Fabric loader patch failed."
+    }
+} else {
+    Write-Host "=== Downloading Fabric installer ==="
+    $fabricMetadata = [xml](Invoke-WebRequest -UseBasicParsing -Uri "https://maven.fabricmc.net/net/fabricmc/fabric-installer/maven-metadata.xml").Content
+    $installerVersion = $fabricMetadata.metadata.versioning.release
+    if (-not $installerVersion) {
+        $installerVersion = $fabricMetadata.metadata.versioning.latest
+    }
+    if (-not $installerVersion) {
+        throw "Could not determine Fabric installer version from Maven metadata."
+    }
+
+    $installerJar = Join-Path $toolsDir "fabric-installer.jar"
+    $installerUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/$installerVersion/fabric-installer-$installerVersion.jar"
+    Save-RemoteFile -Uri $installerUrl -Path $installerJar
+
+    Write-Host "=== Installing Fabric loader $loaderVersion for Minecraft $version ==="
+    & $javaExe -jar $installerJar client -dir $gameDir -mcversion $version -loader $loaderVersion -launcher win32 -noprofile
+    if ($LASTEXITCODE -ne 0) {
+        throw "Fabric installer failed."
+    }
+
+    Write-Host "=== Patching Fabric loader $loaderVersion for cache preparation ==="
+    & (Join-Path $root "scripts\patch-fabric.ps1") -LoaderVersion $loaderVersion
+    if ($LASTEXITCODE -ne 0) {
+        throw "Fabric loader patch failed."
+    }
 }
 
 Write-Host "=== Downloading asset index ==="
@@ -351,7 +393,12 @@ if (-not (Test-Path $remappedJar)) {
         Ensure-Dir (Split-Path $remappedJar -Parent)
         $tempRemapped = "$remappedJar.$([Guid]::NewGuid().ToString('N')).tmp"
         try {
-            & $javaExe -cp $classpath (Join-Path $PSScriptRoot "RemapFabricClient.java") $clientJar $tempRemapped "net/minecraft/class_"
+            $classPrefix = if ($version -eq "1.8.9" -and $loaderVersion -eq "0.20.1") {
+                "net/minecraft/unmapped/C_"
+            } else {
+                "net/minecraft/class_"
+            }
+            & $javaExe -cp $classpath (Join-Path $PSScriptRoot "RemapFabricClient.java") $clientJar $tempRemapped $classPrefix
             if ($LASTEXITCODE -ne 0) { throw "Direct Fabric client remap failed." }
             Move-Item -LiteralPath $tempRemapped -Destination $remappedJar -Force
         } finally {

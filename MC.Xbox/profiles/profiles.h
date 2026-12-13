@@ -33,6 +33,14 @@ std::wstring ProfileGameDir(const std::wstring& runtimeRoot, const std::wstring&
 std::wstring ProfileModsDir(const std::wstring& runtimeRoot, const std::wstring& id);
 std::wstring MakeTargetId(const std::wstring& minecraftVersion, const std::wstring& loader, const std::wstring& loaderVersion);
 
+inline bool IsOneClientTarget(const std::wstring& targetId) {
+    return targetId == L"1.8.9-fabric-0.20.1";
+}
+
+inline bool IsOneClientTarget(const LaunchTarget& target) {
+    return IsOneClientTarget(target.targetId);
+}
+
 LaunchTarget DefaultLaunchTarget();
 std::wstring TargetShortText(const LaunchTarget& target);
 std::wstring TargetProfileText(const LaunchTarget& target);

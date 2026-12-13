@@ -416,8 +416,15 @@ function Get-MinecraftJavaMajorVersion {
 function Resolve-JavaHomeForMinecraft {
     param(
         [Parameter(Mandatory = $true)]
-        [string]$MinecraftVersion
+        [string]$MinecraftVersion,
+
+        [string]$LoaderVersion
     )
+
+    # OneClient 1.8.9 Ornithe requires Java 25. Vanilla 1.8.9 / Soar still use Java 8.
+    if ($MinecraftVersion -eq "1.8.9" -and $LoaderVersion -eq "0.20.1") {
+        return Resolve-JavaHome -MajorVersion 25
+    }
 
     # javac and the remap launch both read the client jar, so the JDK has to be new enough
     # to load its class files. 26.2 is class file 69, which JDK 21 refuses.
@@ -475,7 +482,9 @@ function Test-FabricTargetHasIntermediary {
 
     $profileJson = Get-Content -Raw -Path $profilePath | ConvertFrom-Json
     foreach ($library in $profileJson.libraries) {
-        if ([string]$library.name -like "net.fabricmc:intermediary:*") { return $true }
+        $name = [string]$library.name
+        if ($name -like "net.fabricmc:intermediary:*") { return $true }
+        if ($name -like "net.ornithemc:calamus-intermediary*") { return $true }
     }
 
     return $false

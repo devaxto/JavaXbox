@@ -36,6 +36,8 @@ void LoaderBeforeLaunch(const LoaderPreLaunchContext& ctx) {
         NeoForgeBeforeLaunch(ctx);
     } else if (IsLoader(ctx.versionInfo.loader, LoaderId::Forge)) {
         ForgeBeforeLaunch(ctx);
+    } else if (IsLoader(ctx.versionInfo.loader, LoaderId::Fabric)) {
+        FabricBeforeLaunch(ctx);
     }
 }
 

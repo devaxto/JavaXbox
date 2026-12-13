@@ -18,6 +18,10 @@ static double cursor_x, cursor_y;
 static bool relative_mouse;
 static bool closed;
 static int swap_interval;
+static unsigned char prev_gamepad_buttons[15];
+static float prev_left_trigger;
+static float prev_right_trigger;
+static bool wasd_down[4];
 
 static SDL_Scancode BanditScancode(int key)
 {
@@ -207,10 +211,111 @@ static void BanditDestroyWindow(SDL_VideoDevice *device, SDL_Window *window)
     sdl_window = NULL;
 }
 
+static void BanditSendKey(SDL_Scancode scancode, bool down)
+{
+    SDL_SendKeyboardKey(0, SDL_DEFAULT_KEYBOARD_ID, 0, scancode, down);
+}
+
+static void BanditSetKey(SDL_Scancode scancode, bool *was_down, bool down)
+{
+    if (down == *was_down) return;
+    *was_down = down;
+    BanditSendKey(scancode, down);
+}
+
+static void BanditPumpGamepad(void)
+{
+    GLFWgamepadstate pad;
+    if (!glfwGetGamepadState(GLFW_JOYSTICK_1, &pad)) return;
+
+    const float dead = 0.35f;
+    const float lx = pad.axes[GLFW_GAMEPAD_AXIS_LEFT_X];
+    const float ly = pad.axes[GLFW_GAMEPAD_AXIS_LEFT_Y];
+    const float rx = pad.axes[GLFW_GAMEPAD_AXIS_RIGHT_X];
+    const float ry = pad.axes[GLFW_GAMEPAD_AXIS_RIGHT_Y];
+    const float lt = pad.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER];
+    const float rt = pad.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER];
+
+    if (relative_mouse) {
+        BanditSetKey(SDL_SCANCODE_D, &wasd_down[0], lx > dead);
+        BanditSetKey(SDL_SCANCODE_A, &wasd_down[1], lx < -dead);
+        BanditSetKey(SDL_SCANCODE_S, &wasd_down[2], ly > dead);
+        BanditSetKey(SDL_SCANCODE_W, &wasd_down[3], ly < -dead);
+        if (sdl_window && (rx * rx + ry * ry) > (dead * dead)) {
+            SDL_SendMouseMotion(0, sdl_window, SDL_DEFAULT_MOUSE_ID, true, rx * 14.0f, ry * 14.0f);
+        }
+        const bool attack = rt > 0.5f;
+        const bool use = lt > 0.5f;
+        if (attack != (prev_right_trigger > 0.5f)) {
+            SDL_SendMouseButton(0, sdl_window, SDL_DEFAULT_MOUSE_ID, SDL_BUTTON_LEFT, attack);
+        }
+        if (use != (prev_left_trigger > 0.5f)) {
+            SDL_SendMouseButton(0, sdl_window, SDL_DEFAULT_MOUSE_ID, SDL_BUTTON_RIGHT, use);
+        }
+        if (pad.buttons[GLFW_GAMEPAD_BUTTON_A] != prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_A]) {
+            BanditSendKey(SDL_SCANCODE_SPACE, pad.buttons[GLFW_GAMEPAD_BUTTON_A]);
+        }
+        if (pad.buttons[GLFW_GAMEPAD_BUTTON_RIGHT_THUMB] != prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_RIGHT_THUMB]) {
+            BanditSendKey(SDL_SCANCODE_LSHIFT, pad.buttons[GLFW_GAMEPAD_BUTTON_RIGHT_THUMB]);
+        }
+        if (pad.buttons[GLFW_GAMEPAD_BUTTON_LEFT_THUMB] != prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_LEFT_THUMB]) {
+            BanditSendKey(SDL_SCANCODE_LCTRL, pad.buttons[GLFW_GAMEPAD_BUTTON_LEFT_THUMB]);
+        }
+        if (pad.buttons[GLFW_GAMEPAD_BUTTON_Y] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_Y]) {
+            BanditSendKey(SDL_SCANCODE_E, true);
+            BanditSendKey(SDL_SCANCODE_E, false);
+        }
+        if (pad.buttons[GLFW_GAMEPAD_BUTTON_B] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_B]) {
+            BanditSendKey(SDL_SCANCODE_Q, true);
+            BanditSendKey(SDL_SCANCODE_Q, false);
+        }
+        if (pad.buttons[GLFW_GAMEPAD_BUTTON_LEFT_BUMPER] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_LEFT_BUMPER]) {
+            SDL_SendMouseWheel(0, sdl_window, SDL_DEFAULT_MOUSE_ID, 0.0f, 1.0f, SDL_MOUSEWHEEL_NORMAL);
+        }
+        if (pad.buttons[GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER]) {
+            SDL_SendMouseWheel(0, sdl_window, SDL_DEFAULT_MOUSE_ID, 0.0f, -1.0f, SDL_MOUSEWHEEL_NORMAL);
+        }
+    } else {
+        BanditSetKey(SDL_SCANCODE_D, &wasd_down[0], false);
+        BanditSetKey(SDL_SCANCODE_A, &wasd_down[1], false);
+        BanditSetKey(SDL_SCANCODE_S, &wasd_down[2], false);
+        BanditSetKey(SDL_SCANCODE_W, &wasd_down[3], false);
+        const float mx = (rx * rx + ry * ry) > (lx * lx + ly * ly) ? rx : lx;
+        const float my = (rx * rx + ry * ry) > (lx * lx + ly * ly) ? ry : ly;
+        if (sdl_window && (mx * mx + my * my) > (dead * dead)) {
+            SDL_SendMouseMotion(0, sdl_window, SDL_DEFAULT_MOUSE_ID, true, mx * 10.0f, my * 10.0f);
+        }
+        if (pad.buttons[GLFW_GAMEPAD_BUTTON_A] != prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_A]) {
+            SDL_SendMouseButton(0, sdl_window, SDL_DEFAULT_MOUSE_ID, SDL_BUTTON_LEFT, pad.buttons[GLFW_GAMEPAD_BUTTON_A]);
+        }
+        if (pad.buttons[GLFW_GAMEPAD_BUTTON_X] != prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_X]) {
+            SDL_SendMouseButton(0, sdl_window, SDL_DEFAULT_MOUSE_ID, SDL_BUTTON_RIGHT, pad.buttons[GLFW_GAMEPAD_BUTTON_X]);
+        }
+        if (pad.buttons[GLFW_GAMEPAD_BUTTON_B] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_B]) {
+            BanditSendKey(SDL_SCANCODE_ESCAPE, true);
+            BanditSendKey(SDL_SCANCODE_ESCAPE, false);
+        }
+    }
+
+    if (pad.buttons[GLFW_GAMEPAD_BUTTON_START] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_START]) {
+        BanditSendKey(SDL_SCANCODE_ESCAPE, true);
+        BanditSendKey(SDL_SCANCODE_ESCAPE, false);
+    }
+    if (pad.buttons[GLFW_GAMEPAD_BUTTON_BACK] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_BACK]) {
+        BanditSendKey(SDL_SCANCODE_T, true);
+        BanditSendKey(SDL_SCANCODE_T, false);
+    }
+
+    SDL_memcpy(prev_gamepad_buttons, pad.buttons, sizeof(prev_gamepad_buttons));
+    prev_left_trigger = lt;
+    prev_right_trigger = rt;
+}
+
 static void BanditPumpEvents(SDL_VideoDevice *device)
 {
     if (!glfw_window) return;
     glfwPollEvents();
+    BanditPumpGamepad();
     if (!closed && glfwWindowShouldClose(glfw_window)) {
         closed = true;
         SDL_SendWindowEvent(sdl_window, SDL_EVENT_WINDOW_CLOSE_REQUESTED, 0, 0);
