@@ -13,6 +13,7 @@ on:
       - "MC.Xbox/**"
       - "oneclient_uwp/**"
       - "glfw_shim/**"
+      - "lwjgl2_shim/**"
       - "patch/**"
       - "scripts/**"
   workflow_dispatch:
@@ -193,6 +194,8 @@ jobs:
               "runtime/libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar",
               "runtime/version-mods/1.8.9-fabric-0.20.1/banditvault-oneclient-uwp-1.0.0.jar",
               "natives/glfw.dll",
+              "natives/lwjgl2.dll",
+              "runtime/soar/lwjgl.dll",
               "natives/oneclient/SDL3.dll"
             )
             $paths = $zip.Entries | ForEach-Object { $_.FullName.Replace('\', '/') }

@@ -77,34 +77,8 @@ if (Test-BuildStampCurrent -StampPath $stampPath -Stamp $stamp -RequiredOutputs 
 
 Push-Location $PSScriptRoot
 
-$cacheDir = Join-Path $root "staging\cache\lwjgl2-platform"
-New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
-$lwjglJar = Join-Path $cacheDir "lwjgl.jar"
-$exportsFile = Join-Path $cacheDir "exports.txt"
-$nativesJar = Join-Path $cacheDir "lwjgl-platform-2.9.4-nightly-20150209-natives-windows.jar"
-if (-not (Test-Path $lwjglJar)) {
-    Invoke-WebRequest -Uri "https://libraries.minecraft.net/org/lwjgl/lwjgl/lwjgl/2.9.4-nightly-20150209/lwjgl-2.9.4-nightly-20150209.jar" -OutFile $lwjglJar -UseBasicParsing
-}
-if (-not (Test-Path $nativesJar)) {
-    Invoke-WebRequest -Uri "https://libraries.minecraft.net/org/lwjgl/lwjgl/lwjgl-platform/2.9.4-nightly-20150209/lwjgl-platform-2.9.4-nightly-20150209-natives-windows.jar" -OutFile $nativesJar -UseBasicParsing
-}
-if (-not (Test-Path $exportsFile)) {
-    $extract = Join-Path $cacheDir "extract"
-    if (-not (Test-Path (Join-Path $extract "lwjgl64.dll"))) {
-        New-Item -ItemType Directory -Force -Path $extract | Out-Null
-        Push-Location $extract
-        $jarExe = Join-Path $root "staging\cache\tools\jdk21\bin\jar.exe"
-        & $jarExe xf $nativesJar
-        Pop-Location
-    }
-    $dumpbin = Join-Path $tools.MsvcRoot "bin\Hostx64\x64\dumpbin.exe"
-    & $dumpbin /exports (Join-Path $extract "lwjgl64.dll") | Out-File $exportsFile -Encoding ascii
-}
-
-$trampCpp = Join-Path $PSScriptRoot "lwjgl2_gl_trampolines.cpp"
-$genDef = Join-Path $PSScriptRoot "lwjgl2_uwp_generated.def"
-& (Join-Path $PSScriptRoot "gen_gl_trampolines.ps1") -LwjglJar $lwjglJar -ExportsFile $exportsFile -OurDef (Join-Path $PSScriptRoot "lwjgl2_uwp.def") -OutCpp $trampCpp -OutDef $genDef
-
+# The generated JNI sources are versioned and included in the build stamp.
+# Regenerate with gen_gl_trampolines.ps1 only when updating LWJGL2.
 Write-Host "Building lwjgl.dll (LWJGL2 CoreWindow/WGL shim + GL trampolines)..."
 $trampObj = Join-Path $OutputDir "lwjgl2_gl_trampolines.obj"
 & $tools.ClExe /c lwjgl2_gl_trampolines.cpp /EHsc /std:c++17 $CommonClFlags /O2 /GL /Gw /arch:AVX2 /DNDEBUG /D_UNICODE /DUNICODE /D_WIN32_WINNT=0x0A00 /DWINAPI_FAMILY=WINAPI_FAMILY_APP /wd4100 /Fo"$trampObj"

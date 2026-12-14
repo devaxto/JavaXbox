@@ -1577,13 +1577,17 @@ bool PrepareTargetNativeDir(
     nativeDir = runtimeRoot + L"\\runtime\\natives\\" + SafePathSegment(targetId);
     const std::wstring packageNativesDir = packageDir + L"\\natives";
     const std::wstring soarLwjglShim = packageDir + L"\\runtime\\soar\\lwjgl.dll";
+    const std::wstring oneClientShim = packageNativesDir + L"\\lwjgl2.dll";
+    const std::wstring& oneClientSource = oneClientTarget &&
+        GetFileAttributesW(oneClientShim.c_str()) != INVALID_FILE_ATTRIBUTES
+        ? oneClientShim : soarLwjglShim;
     const std::wstring markerPath = nativeDir + L"\\.native_manifest";
     const std::wstring marker = soarTarget
         ? (L"nativeVersion=28-soar-fastrender\nmanifest=" + FileStamp(manifestPath) +
            L"\nlwjgl2=" + FileStamp(soarLwjglShim) + L"\n")
         : oneClientTarget
             ? (L"nativeVersion=5-oneclient-lwjgl2-shim\nmanifest=" + FileStamp(manifestPath) +
-               L"\nlwjgl2=" + FileStamp(soarLwjglShim) + L"\n")
+               L"\nlwjgl2=" + FileStamp(oneClientSource) + L"\n")
             : (L"nativeVersion=4\nmanifest=" + FileStamp(manifestPath) +
                L"\nglfw=" + FileStamp(packageNativesDir + L"\\glfw.dll") + L"\n");
 
@@ -1685,12 +1689,14 @@ bool PrepareTargetNativeDir(
     if (oneClientTarget) {
         // Pylon's desktop LWJGL3/SDL3 JNI native-kills UWP. 1.8.9 Display uses the same
         // LWJGL2 CoreWindow shim as Soar (lwjgl64.dll).
-        if (GetFileAttributesW(soarLwjglShim.c_str()) != INVALID_FILE_ATTRIBUTES) {
-            CopyFileW(soarLwjglShim.c_str(), (nativeDir + L"\\lwjgl64.dll").c_str(), FALSE);
-            WriteLogF(L"Installed LWJGL2 UWP shim as lwjgl64.dll into %s", nativeDir.c_str());
-        } else {
-            WriteLogF(L"LWJGL2 UWP shim missing: %s", soarLwjglShim.c_str());
+        const std::wstring destination = nativeDir + L"\\lwjgl64.dll";
+        if (!CopyFileW(oneClientSource.c_str(), destination.c_str(), FALSE)) {
+            const DWORD error = GetLastError();
+            WriteLogF(L"OneClient LWJGL2 copy failed: %s -> %s (Win32 error %lu)",
+                oneClientSource.c_str(), destination.c_str(), error);
+            return false;
         }
+        WriteLogF(L"Installed OneClient LWJGL2 UWP shim from %s", oneClientSource.c_str());
         CopyFileIfNeeded(packageNativesDir + L"\\mouse_support.dll", nativeDir + L"\\mouse_support.dll");
         DeleteFileW((nativeDir + L"\\jnidispatch.dll").c_str());
         DeleteFileW((nativeDir + L"\\SDL3.dll").c_str());
@@ -1698,15 +1704,8 @@ bool PrepareTargetNativeDir(
         DeleteFileW((nativeDir + L"\\OpenAL64.dll").c_str());
         DeleteFileW((nativeDir + L"\\OpenAL32.dll").c_str());
         DeleteFileW((nativeDir + L"\\OpenAL.dll").c_str());
-        const bool ready =
-            GetFileAttributesW((nativeDir + L"\\lwjgl64.dll").c_str()) != INVALID_FILE_ATTRIBUTES;
-        if (ready) {
-            WriteTextFile(markerPath, marker);
-        } else {
-            WriteLogF(L"OneClient native preparation incomplete target=%s dir=%s shim=%s",
-                targetId.c_str(), nativeDir.c_str(), soarLwjglShim.c_str());
-        }
-        return ready;
+        WriteTextFile(markerPath, marker);
+        return true;
     }
 
     CopyFileIfNeeded(packageNativesDir + L"\\glfw.dll", nativeDir + L"\\glfw.dll");

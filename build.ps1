@@ -867,7 +867,7 @@ try {
     if (Test-Path $lwjgl2Dll) {
         $shimLen = (Get-Item $lwjgl2Dll).Length
         if ($shimLen -lt 50000) {
-            throw "LWJGL2 shim is too small ($shimLen bytes); refusing to package a broken soar native"
+            throw "LWJGL2 shim is too small ($shimLen bytes); refusing to package a broken LWJGL2 native"
         }
         Copy-Item $lwjgl2Dll (Join-Path $pkg "natives\lwjgl2.dll") -Force
         Ensure-Dir (Join-Path $pkg "runtime\soar")
@@ -877,6 +877,9 @@ try {
         throw "LWJGL2 shim DLL was not produced"
     }
 } catch {
+    if ($oneClientTarget) {
+        throw "OneClient requires the LWJGL2 UWP shim: $($_.Exception.Message)"
+    }
     Add-BuildFailure -Stage "LWJGL2 shim" -Target "1.8.9-soar-7.1.2" -Reason $_.Exception.Message
 }
 
