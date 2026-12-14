@@ -55,8 +55,16 @@ foreach ($relative in $requiredSources) {
     $path = Join-Path $root $relative
     if (-not (Test-Path -LiteralPath $path)) { throw "Missing $relative." }
     $text = Get-Content -LiteralPath $path -Raw
-    if ($relative -eq "MC.Xbox/launch/loaders/fabric.cpp" -and $text -notmatch "oneclient-mods") {
-        throw "fabric.cpp does not stage OneClient mods."
+    if ($relative -eq "MC.Xbox/launch/loaders/fabric.cpp") {
+        if ($text.Contains('oneclient-mods') -or !$text.Contains('-Dfabric.debug.disableModIds=crashpatch')) {
+            throw "OneClient must ignore legacy staging and disable CrashPatch by Fabric ID."
+        }
+        foreach ($id in @("osl", "fabric-language-kotlin")) {
+            $mod = $mods | Where-Object { $_.id -eq $id }
+            if (!$mod -or !$text.Contains('L"' + (Split-Path $mod.path -Leaf) + '"')) {
+                throw "OneClient must pass the locked $id JAR directly to Fabric."
+            }
+        }
     }
     if ($relative -eq "MC.Xbox/launch/runtime_manager.cpp" -and $text -notmatch "nativeVersion=5-oneclient-lwjgl2-shim") {
         throw "runtime_manager.cpp does not install the LWJGL2 UWP shim for OneClient."

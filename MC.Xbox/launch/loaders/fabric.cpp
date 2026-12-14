@@ -7,59 +7,6 @@
 
 #include "launcher_common.h"
 
-static bool OneClientAllowModFile(const std::wstring& fileName) {
-    const std::wstring lower = ToLowerW(fileName);
-    // CrashPatch 2.3.1 requires oneconfigv1 and polycompose, both excluded on UWP.
-    return lower.rfind(L"ornithe-standard-libraries-", 0) == 0 ||
-        lower.rfind(L"fabric-language-kotlin-", 0) == 0;
-}
-
-static bool OneClientSkipModFile(const std::wstring& fileName) {
-    return !OneClientAllowModFile(fileName);
-}
-
-static void PurgeOneClientSkippedStagedMods(const std::wstring& modsDir) {
-    if (!DirectoryExists(modsDir)) return;
-    WIN32_FIND_DATAW fd = {};
-    const HANDLE h = FindFirstFileW((modsDir + L"\\*").c_str(), &fd);
-    if (h == INVALID_HANDLE_VALUE) return;
-    do {
-        if (fd.cFileName[0] == L'.' && (fd.cFileName[1] == 0 || (fd.cFileName[1] == L'.' && fd.cFileName[2] == 0))) {
-            continue;
-        }
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
-        if (!OneClientSkipModFile(fd.cFileName)) continue;
-        const std::wstring path = modsDir + L"\\" + fd.cFileName;
-        if (DeleteFileW(path.c_str())) {
-            WriteLogF(L"Removed previously staged OneClient desktop-only mod: %s", fd.cFileName);
-        } else {
-            WriteLogF(L"Unable to remove staged mod %s (error %lu)", fd.cFileName, GetLastError());
-        }
-    } while (FindNextFileW(h, &fd));
-    FindClose(h);
-}
-
-static void CopyOneClientDownloadedMods(const std::wstring& srcDir, const std::wstring& dstDir) {
-    EnsureDirectoryTree(dstDir);
-    WIN32_FIND_DATAW fd = {};
-    const HANDLE h = FindFirstFileW((srcDir + L"\\*").c_str(), &fd);
-    if (h == INVALID_HANDLE_VALUE) return;
-    do {
-        if (fd.cFileName[0] == L'.' && (fd.cFileName[1] == 0 || (fd.cFileName[1] == L'.' && fd.cFileName[2] == 0))) {
-            continue;
-        }
-        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
-        if (OneClientSkipModFile(fd.cFileName)) {
-            WriteLogF(L"Skipping OneClient desktop-only mod: %s", fd.cFileName);
-            continue;
-        }
-        const std::wstring src = srcDir + L"\\" + fd.cFileName;
-        const std::wstring dst = dstDir + L"\\" + fd.cFileName;
-        CopyFileW(src.c_str(), dst.c_str(), FALSE);
-    } while (FindNextFileW(h, &fd));
-    FindClose(h);
-}
-
 static void CopyOneClientResourcePacks(const std::wstring& srcDir, const std::wstring& dstDir) {
     if (!DirectoryExists(srcDir)) return;
     EnsureDirectoryTree(dstDir);
@@ -105,16 +52,6 @@ void FabricFinalizeVersionInfo(
 void FabricBeforeLaunch(const LoaderPreLaunchContext& ctx) {
     if (!IsOneClientTarget(ctx.versionInfo.targetId)) return;
 
-    const std::wstring downloadedMods = ctx.exeDir + L"\\game\\oneclient\\mods";
-    const std::wstring stagedMods = ctx.exeDir + L"\\runtime\\oneclient-mods";
-    if (DirectoryExists(downloadedMods)) {
-        CopyOneClientDownloadedMods(downloadedMods, stagedMods);
-        WriteLogF(L"Staged OneClient UWP-safe mods from %s (Pylon/SDL3 skipped)", downloadedMods.c_str());
-    } else {
-        WriteLogF(L"OneClient mods have not been downloaded yet: %s", downloadedMods.c_str());
-    }
-    // Also clean older installations if the download cache was cleared.
-    PurgeOneClientSkippedStagedMods(stagedMods);
     CopyOneClientResourcePacks(
         ctx.exeDir + L"\\game\\oneclient\\resourcepacks",
         ctx.gameDir + L"\\resourcepacks");
@@ -141,10 +78,23 @@ void FabricAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string>& 
     if (DirectoryExists(ctx.bundledModsDir)) {
         fabricAddMods.push_back(ctx.bundledModsDir);
     }
-    const std::wstring oneClientMods = ctx.exeDir + L"\\runtime\\oneclient-mods";
-    if (IsOneClientTarget(ctx.minecraftVersion + L"-fabric-" + ctx.loaderVersion) &&
-        DirectoryExists(oneClientMods)) {
-        fabricAddMods.push_back(oneClientMods);
+    if (IsOneClientTarget(ctx.minecraftVersion + L"-fabric-" + ctx.loaderVersion)) {
+        // A profile may contain CrashPatch under any filename. Block it by Fabric ID.
+        vmOptions.push_back("-Dfabric.debug.disableModIds=crashpatch");
+        // Pass individual locked JARs. Never scan the staging directory from older builds.
+        const std::wstring downloads = ctx.exeDir + L"\\game\\oneclient\\mods\\";
+        for (const wchar_t* name : {
+            L"ornithe-standard-libraries-0.22.2.jar",
+            L"fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar"
+        }) {
+            const std::wstring jar = downloads + name;
+            if (FileExistsNonEmpty(jar)) {
+                fabricAddMods.push_back(jar);
+            } else {
+                WriteLogF(L"Missing OneClient mod: %s", jar.c_str());
+            }
+        }
+        WriteLog(L"OneClient: CrashPatch disabled by Fabric ID");
     }
     if (ctx.launchVersion.find(L"fabric-loader-0.14.") != std::wstring::npos &&
         DirectoryExists(ctx.userModsDir)) {

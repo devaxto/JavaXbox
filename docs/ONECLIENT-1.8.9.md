@@ -65,10 +65,10 @@ Le impostazioni `config/bandit-controller.properties` del layer Fabric 1.16.5–
 
 Il manifesto `runtime/manifests/1.8.9-fabric-0.20.1.tsv` elenca client, asset, librerie, le 80 mod, il resource pack e Legacy LWJGL3. Dopo il login, `EnsureRuntimeDownloads` li scrive in `LocalState/game/...`. All'avvio Bandit:
 
-- mette le mod OneClient in `LocalState/runtime/oneclient-mods` (senza toccare le mods dell'utente)
-- le passa a Fabric con `-Dfabric.addMods`
+- passa a Fabric i singoli JAR di OSL e Fabric Language Kotlin con `-Dfabric.addMods`
+- ignora la vecchia cartella `LocalState/runtime/oneclient-mods`
+- disabilita `crashpatch` per ID anche se è presente nel profilo, senza cancellare file
 - copia il resource pack nella cartella del profilo
-- mette in `fabric.addMods` solo OSL e Fabric Language Kotlin (Pylon e overlay esclusi)
 
 Gli altri profili restano invariati.
 
