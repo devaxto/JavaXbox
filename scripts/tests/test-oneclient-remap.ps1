@@ -40,6 +40,15 @@ try {
         $classPath += $path
     }
 
+    # Keep LWJGL off the parent class path so it cannot hide a missing Knot registration.
+    $javac = Join-Path $JavaHome "bin/javac$suffix"
+    $knotCp = (@($testDir) + $classPath) -join [System.IO.Path]::PathSeparator
+    $bootstrap = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/LwjglBootstrap.java"
+    & $javac -cp $knotCp -d $testDir $bootstrap (Join-Path $PSScriptRoot "OneClientKnotTest.java")
+    if ($LASTEXITCODE -ne 0) { throw "OneClient Knot test compilation failed." }
+    & $java -cp $knotCp net.fabricmc.loader.impl.launch.knot.OneClientKnotTest (Join-Path $DependencyDir "libraries/oneclient/lwjgl2")
+    if ($LASTEXITCODE -ne 0) { throw "OneClient LWJGL2 Knot test failed." }
+
     foreach ($artifact in $lock.gameLibraries) {
         if ($artifact.coordinate -like "org.lwjgl.lwjgl:*" -and $artifact.path) {
             $classPath += Join-Path $DependencyDir "libraries/$($artifact.path)"

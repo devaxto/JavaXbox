@@ -8,6 +8,9 @@
   "license": "LicenseRef-BanditLauncher",
   "environment": "client",
   "entrypoints": {
+    "preLaunch": [
+      "banditvault.oneclient.LwjglBootstrap"
+    ],
     "client": [
       "banditvault.oneclient.OneClientUwp"
     ]

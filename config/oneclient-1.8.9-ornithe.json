@@ -188,14 +188,14 @@
     },
     {
       "coordinate": "org.lwjgl.lwjgl:lwjgl:2.9.4+legacyfabric.15",
-      "path": "org/lwjgl/lwjgl/lwjgl/2.9.4+legacyfabric.15/lwjgl-2.9.4+legacyfabric.15.jar",
+      "path": "oneclient/lwjgl2/lwjgl.jar",
       "sha1": "4aa4a428a0af94c82d4cb700708733a9d448c8d7",
       "size": 1080569,
       "url": "https://maven.legacyfabric.net/org/lwjgl/lwjgl/lwjgl/2.9.4+legacyfabric.15/lwjgl-2.9.4+legacyfabric.15.jar"
     },
     {
       "coordinate": "org.lwjgl.lwjgl:lwjgl_util:2.9.4+legacyfabric.15",
-      "path": "org/lwjgl/lwjgl/lwjgl_util/2.9.4+legacyfabric.15/lwjgl_util-2.9.4+legacyfabric.15.jar",
+      "path": "oneclient/lwjgl2/lwjgl_util.jar",
       "sha1": "9fb7110ce0567de6134365d4b42d1652f215b801",
       "size": 180575,
       "url": "https://maven.legacyfabric.net/org/lwjgl/lwjgl/lwjgl_util/2.9.4+legacyfabric.15/lwjgl_util-2.9.4+legacyfabric.15.jar"

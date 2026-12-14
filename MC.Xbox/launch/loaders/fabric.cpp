@@ -79,6 +79,8 @@ void FabricAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string>& 
         fabricAddMods.push_back(ctx.bundledModsDir);
     }
     if (IsOneClientTarget(ctx.minecraftVersion + L"-fabric-" + ctx.loaderVersion)) {
+        vmOptions.push_back("-Dbandit.oneclient.lwjglDir=" +
+            w2a(fwd(ctx.exeDir + L"\\game\\libraries\\oneclient\\lwjgl2")));
         // A profile may contain CrashPatch under any filename. Block it by Fabric ID.
         vmOptions.push_back("-Dfabric.debug.disableModIds=crashpatch");
         // Pass individual locked JARs. Never scan the staging directory from older builds.
