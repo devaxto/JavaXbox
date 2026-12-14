@@ -9,10 +9,9 @@
 
 static bool OneClientAllowModFile(const std::wstring& fileName) {
     const std::wstring lower = ToLowerW(fileName);
-    return lower.find(L"ornithe-standard-libraries") != std::wstring::npos ||
-        lower.find(L"fabric-language-kotlin") != std::wstring::npos ||
-        lower.find(L"crashpatch") != std::wstring::npos ||
-        lower.find(L"banditvault") != std::wstring::npos;
+    // CrashPatch 2.3.1 requires oneconfigv1 and polycompose, both excluded on UWP.
+    return lower.rfind(L"ornithe-standard-libraries-", 0) == 0 ||
+        lower.rfind(L"fabric-language-kotlin-", 0) == 0;
 }
 
 static bool OneClientSkipModFile(const std::wstring& fileName) {
@@ -33,6 +32,8 @@ static void PurgeOneClientSkippedStagedMods(const std::wstring& modsDir) {
         const std::wstring path = modsDir + L"\\" + fd.cFileName;
         if (DeleteFileW(path.c_str())) {
             WriteLogF(L"Removed previously staged OneClient desktop-only mod: %s", fd.cFileName);
+        } else {
+            WriteLogF(L"Unable to remove staged mod %s (error %lu)", fd.cFileName, GetLastError());
         }
     } while (FindNextFileW(h, &fd));
     FindClose(h);
@@ -108,11 +109,12 @@ void FabricBeforeLaunch(const LoaderPreLaunchContext& ctx) {
     const std::wstring stagedMods = ctx.exeDir + L"\\runtime\\oneclient-mods";
     if (DirectoryExists(downloadedMods)) {
         CopyOneClientDownloadedMods(downloadedMods, stagedMods);
-        PurgeOneClientSkippedStagedMods(stagedMods);
         WriteLogF(L"Staged OneClient UWP-safe mods from %s (Pylon/SDL3 skipped)", downloadedMods.c_str());
     } else {
         WriteLogF(L"OneClient mods have not been downloaded yet: %s", downloadedMods.c_str());
     }
+    // Also clean older installations if the download cache was cleared.
+    PurgeOneClientSkippedStagedMods(stagedMods);
     CopyOneClientResourcePacks(
         ctx.exeDir + L"\\game\\oneclient\\resourcepacks",
         ctx.gameDir + L"\\resourcepacks");

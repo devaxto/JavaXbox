@@ -13,6 +13,21 @@ $java = Join-Path $JavaHome "bin/java$suffix"
 $testDir = Join-Path ([System.IO.Path]::GetTempPath()) "bandit-oneclient-$([Guid]::NewGuid().ToString('N'))"
 Ensure-Dir $testDir
 try {
+    # Check the direct Fabric requirements of the downloaded Xbox subset.
+    $available = @("minecraft", "java", "fabricloader", "osl", "fabric-language-kotlin")
+    foreach ($id in @("osl", "fabric-language-kotlin")) {
+        $mod = $lock.mods | Where-Object { $_.id -eq $id }
+        $zip = [IO.Compression.ZipFile]::OpenRead((Join-Path $DependencyDir $mod.path))
+        try {
+            $reader = [IO.StreamReader]::new($zip.GetEntry("fabric.mod.json").Open())
+            try { $metadata = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+            if ($metadata.id -ne $id) { throw "Unexpected Fabric ID for $id." }
+            foreach ($required in $metadata.depends.PSObject.Properties.Name) {
+                if ($required -notin $available) { throw "$id requires missing Xbox mod $required." }
+            }
+        } finally { $zip.Dispose() }
+    }
+
     $classPath = @()
     foreach ($artifact in $lock.loaderLibraries) {
         $path = Join-Path $DependencyDir "libraries/$($artifact.path)"

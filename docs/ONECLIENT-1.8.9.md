@@ -2,7 +2,7 @@
 
 Bandit Launcher include il profilo **OneClient 1.8.9 Ornithe**. Non è un launcher separato: usa lo stesso host UWP, lo stesso login Microsoft, lo stesso controllo del possesso di Minecraft Java e gli stessi download in `LocalState`.
 
-Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (LWJGL3 + SDL3) sul desktop. Su Xbox i JNI Win32 di Pylon chiudono Bandit. Questo profilo avvia 1.8.9 Ornithe con lo **stesso shim LWJGL2 UWP di Soar** (`lwjgl64.dll`), senza caricare Pylon. Restano OSL, Kotlin e CrashPatch. Overlay OneConfig e le altre mod native restano fuori.
+Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (LWJGL3 + SDL3) sul desktop. Su Xbox i JNI Win32 di Pylon chiudono Bandit. Questo profilo avvia 1.8.9 Ornithe con lo **stesso shim LWJGL2 UWP di Soar** (`lwjgl64.dll`), senza caricare Pylon. Restano OSL e Kotlin. CrashPatch 2.3.1 richiede OneConfig e PolyCompose, escluse su Xbox. Overlay OneConfig e le altre mod native restano fuori.
 
 ## Versioni bloccate
 
@@ -68,7 +68,7 @@ Il manifesto `runtime/manifests/1.8.9-fabric-0.20.1.tsv` elenca client, asset, l
 - mette le mod OneClient in `LocalState/runtime/oneclient-mods` (senza toccare le mods dell'utente)
 - le passa a Fabric con `-Dfabric.addMods`
 - copia il resource pack nella cartella del profilo
-- mette in `fabric.addMods` solo OSL, Fabric Language Kotlin e CrashPatch (Pylon e overlay esclusi)
+- mette in `fabric.addMods` solo OSL e Fabric Language Kotlin (Pylon e overlay esclusi)
 
 Gli altri profili restano invariati.
 
