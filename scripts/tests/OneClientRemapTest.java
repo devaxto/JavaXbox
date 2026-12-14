@@ -10,6 +10,12 @@ public class OneClientRemapTest {
             throw new IllegalStateException("OneClient requires Java 25");
         }
 
+        // Resolve Java classes without initializing Display or loading the Xbox native on CI.
+        ClassLoader loader = OneClientRemapTest.class.getClassLoader();
+        Class.forName("org.lwjgl.LWJGLException", false, loader);
+        Class.forName("org.lwjgl.opengl.Display", false, loader);
+        Class.forName("org.lwjgl.util.glu.GLU", false, loader);
+
         Path client = Path.of(args[0]);
         try (var jar = FileSystemUtil.getJarFileSystem(client.toUri(), AccessMode.READ_ONLY)) {
             if (!jar.get().isReadOnly() || !Files.exists(jar.get().getPath("/net/minecraft/client/main/Main.class"))) {

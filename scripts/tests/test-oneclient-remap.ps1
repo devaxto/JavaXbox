@@ -40,6 +40,12 @@ try {
         $classPath += $path
     }
 
+    foreach ($artifact in $lock.gameLibraries) {
+        if ($artifact.coordinate -like "org.lwjgl.lwjgl:*" -and $artifact.path) {
+            $classPath += Join-Path $DependencyDir "libraries/$($artifact.path)"
+        }
+    }
+
     $client = Join-Path $DependencyDir "versions/1.8.9/client.jar"
     $remapped = Join-Path $testDir "remapped.tmp"
     $javaClassPath = $classPath -join [System.IO.Path]::PathSeparator

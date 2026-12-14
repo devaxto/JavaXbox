@@ -202,6 +202,16 @@ jobs:
             foreach ($path in $expected) {
               if ($paths -notcontains $path) { throw "APPX missing $path." }
             }
+            $tsv = $zip.Entries | Where-Object { $_.FullName.Replace('\', '/') -eq "runtime/manifests/1.8.9-fabric-0.20.1.tsv" }
+            $reader = [IO.StreamReader]::new($tsv.Open())
+            try { $downloads = $reader.ReadToEnd() } finally { $reader.Dispose() }
+            $lock = Get-Content config/oneclient-1.8.9-ornithe.json -Raw | ConvertFrom-Json
+            foreach ($name in @("lwjgl", "lwjgl_util")) {
+              $jar = $lock.gameLibraries | Where-Object { $_.coordinate -like "org.lwjgl.lwjgl:${name}:*" }
+              if (!$jar -or !$downloads.Contains("game/libraries/$($jar.path)`t$($jar.sha1)`t")) {
+                throw "OneClient APPX download manifest missing verified LWJGL2 library $name."
+              }
+            }
           } finally {
             $zip.Dispose()
           }

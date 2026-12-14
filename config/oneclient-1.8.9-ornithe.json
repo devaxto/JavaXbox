@@ -187,6 +187,20 @@
       "url": "https://libraries.minecraft.net/org/apache/httpcomponents/httpcore/4.3.2/httpcore-4.3.2.jar"
     },
     {
+      "coordinate": "org.lwjgl.lwjgl:lwjgl:2.9.4+legacyfabric.15",
+      "path": "org/lwjgl/lwjgl/lwjgl/2.9.4+legacyfabric.15/lwjgl-2.9.4+legacyfabric.15.jar",
+      "sha1": "4aa4a428a0af94c82d4cb700708733a9d448c8d7",
+      "size": 1080569,
+      "url": "https://maven.legacyfabric.net/org/lwjgl/lwjgl/lwjgl/2.9.4+legacyfabric.15/lwjgl-2.9.4+legacyfabric.15.jar"
+    },
+    {
+      "coordinate": "org.lwjgl.lwjgl:lwjgl_util:2.9.4+legacyfabric.15",
+      "path": "org/lwjgl/lwjgl/lwjgl_util/2.9.4+legacyfabric.15/lwjgl_util-2.9.4+legacyfabric.15.jar",
+      "sha1": "9fb7110ce0567de6134365d4b42d1652f215b801",
+      "size": 180575,
+      "url": "https://maven.legacyfabric.net/org/lwjgl/lwjgl/lwjgl_util/2.9.4+legacyfabric.15/lwjgl_util-2.9.4+legacyfabric.15.jar"
+    },
+    {
       "coordinate": "net.java.jinput:jinput-platform:2.0.5",
       "windowsNative": {
         "path": "net/java/jinput/jinput-platform/2.0.5/jinput-platform-2.0.5-natives-windows.jar",
@@ -249,20 +263,6 @@
       "sha1": "678861ba1b2e1fccb594bb0ca03114bb05da9695",
       "size": 681134,
       "url": "https://libraries.minecraft.net/org/apache/logging/log4j/log4j-core/2.0-beta9/log4j-core-2.0-beta9.jar"
-    },
-    {
-      "coordinate": "org.lwjgl.lwjgl:lwjgl:2.9.4+legacyfabric.15",
-      "path": "org/lwjgl/lwjgl/lwjgl/2.9.4+legacyfabric.15/lwjgl-2.9.4+legacyfabric.15.jar",
-      "sha1": "4aa4a428a0af94c82d4cb700708733a9d448c8d7",
-      "size": 1080569,
-      "url": "https://maven.legacyfabric.net/org/lwjgl/lwjgl/lwjgl/2.9.4+legacyfabric.15/lwjgl-2.9.4+legacyfabric.15.jar"
-    },
-    {
-      "coordinate": "org.lwjgl.lwjgl:lwjgl_util:2.9.4+legacyfabric.15",
-      "path": "org/lwjgl/lwjgl/lwjgl_util/2.9.4+legacyfabric.15/lwjgl_util-2.9.4+legacyfabric.15.jar",
-      "sha1": "9fb7110ce0567de6134365d4b42d1652f215b801",
-      "size": 180575,
-      "url": "https://maven.legacyfabric.net/org/lwjgl/lwjgl/lwjgl_util/2.9.4+legacyfabric.15/lwjgl_util-2.9.4+legacyfabric.15.jar"
     },
     {
       "coordinate": "org.lwjgl.lwjgl:lwjgl-platform:2.9.4+legacyfabric.15",
