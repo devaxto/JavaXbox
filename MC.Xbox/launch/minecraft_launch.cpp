@@ -77,9 +77,9 @@ static constexpr wchar_t kEGLNativeWindowTypeProperty[] = L"EGLNativeWindowTypeP
 static unsigned long long ShimPresentedFrames() {
     using ReaderFn = unsigned long long (*)();
     static ReaderFn reader = nullptr;
-    // Modern targets load glfw.dll; Soar/LWJGL2 loads lwjgl64.dll (UWP shim).
+    // Include both Legacy Fabric and stock LWJGL2 module names.
     if (!reader) {
-        const wchar_t* names[] = { L"glfw.dll", L"lwjgl64.dll", L"lwjgl.dll" };
+        const wchar_t* names[] = { kOneClientLwjglDll, L"glfw.dll", L"lwjgl64.dll", L"lwjgl.dll" };
         for (const wchar_t* name : names) {
             HMODULE shim = GetModuleHandleW(name);
             if (!shim) continue;
@@ -1175,22 +1175,22 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
 
         EnsureSoarXboxPerfProfile(gameDir);
     }
-    const bool suppliedNativesReady = (soarLoader || oneClientLoader)
-        ? GetFileAttributesW((nativesDir + L"\\lwjgl64.dll").c_str()) != INVALID_FILE_ATTRIBUTES
-        : (GetFileAttributesW((nativesDir + L"\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-           GetFileAttributesW((nativesDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES);
-    const bool packagedNativesReady = (soarLoader || oneClientLoader)
-        ? GetFileAttributesW((packageDir + L"\\runtime\\soar\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES
-        : (GetFileAttributesW((packagedNativesDir + L"\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
-           GetFileAttributesW((packagedNativesDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES);
-    const std::wstring lwjglNativeDir = (soarLoader || oneClientLoader)
-        ? (suppliedNativesReady
-            ? nativesDir
-            : (GetFileAttributesW((packageDir + L"\\runtime\\soar\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES
-                ? (packageDir + L"\\runtime\\soar")
-                : nativesDir))
-        : (suppliedNativesReady ? nativesDir :
-            (packagedNativesReady ? packagedNativesDir : nativesDir));
+    // OneClient requires the exact Legacy Fabric DLL name prepared in nativesDir.
+    std::wstring lwjglNativeDir = nativesDir;
+    if (soarLoader) {
+        const std::wstring soarDir = packageDir + L"\\runtime\\soar";
+        if (!FileExistsNonEmpty(nativesDir + L"\\lwjgl64.dll") &&
+            FileExistsNonEmpty(soarDir + L"\\lwjgl.dll")) {
+            lwjglNativeDir = soarDir;
+        }
+    } else if (!oneClientLoader) {
+        const auto hasGlfwNatives = [](const std::wstring& dir) {
+            return FileExistsNonEmpty(dir + L"\\lwjgl.dll") && FileExistsNonEmpty(dir + L"\\glfw.dll");
+        };
+        if (!hasGlfwNatives(nativesDir) && hasGlfwNatives(packagedNativesDir)) {
+            lwjglNativeDir = packagedNativesDir;
+        }
+    }
     const std::wstring lwjglGlfwDll = lwjglNativeDir + L"\\glfw.dll";
     // 1.8.9 ships Log4j 2.0-beta9; client-uwp.xml uses Tracy / {nolookups} and kills startup.
     std::wstring logConfigPath = exeDir + L"\\game\\log_configs\\" +
@@ -1469,7 +1469,7 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     }
     vmOptionStorage.push_back("-Dorg.lwjgl.system.SharedLibraryExtractDirectory=" + w2a(fwd(lwjglTmpDir)));
     if (oneClientLoader) {
-        WriteLog(L"OneClient: skipping GLFW/SDL/OpenGL libname overrides; using lwjgl64.dll shim");
+        WriteLogF(L"OneClient LWJGL2 shim: %s\\%s", lwjglNativeDir.c_str(), kOneClientLwjglDll);
     } else if (loaderId != LoaderId::Soar) {
         vmOptionStorage.push_back("-Dorg.lwjgl.glfw.libname=" + w2a(fwd(lwjglGlfwDll)));
         WriteLogF(L"LWJGL GLFW library forced: %s", lwjglGlfwDll.c_str());

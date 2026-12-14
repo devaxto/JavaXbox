@@ -6,6 +6,9 @@
 
 #include "profiles.h"
 
+// Legacy Fabric Sys maps the Windows x64 library differently from stock LWJGL2.
+inline constexpr wchar_t kOneClientLwjglDll[] = L"lwjgl-windows-amd64.dll";
+
 struct DownloadManifestEntry {
     std::wstring relativePath;
     std::wstring url;

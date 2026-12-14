@@ -1,6 +1,7 @@
 #include "runtime_manager.h"
 
 #include "loader.h"
+#include "loader_common.h"
 #include "launcher_common.h"
 #include "profiles.h"
 #include "runtime_config.h"
@@ -1577,6 +1578,7 @@ bool PrepareTargetNativeDir(
     nativeDir = runtimeRoot + L"\\runtime\\natives\\" + SafePathSegment(targetId);
     const std::wstring packageNativesDir = packageDir + L"\\natives";
     const std::wstring soarLwjglShim = packageDir + L"\\runtime\\soar\\lwjgl.dll";
+    const std::wstring oneClientDll = nativeDir + L"\\" + kOneClientLwjglDll;
     const std::wstring oneClientShim = packageNativesDir + L"\\lwjgl2.dll";
     const std::wstring& oneClientSource = oneClientTarget &&
         GetFileAttributesW(oneClientShim.c_str()) != INVALID_FILE_ATTRIBUTES
@@ -1586,7 +1588,7 @@ bool PrepareTargetNativeDir(
         ? (L"nativeVersion=28-soar-fastrender\nmanifest=" + FileStamp(manifestPath) +
            L"\nlwjgl2=" + FileStamp(soarLwjglShim) + L"\n")
         : oneClientTarget
-            ? (L"nativeVersion=5-oneclient-lwjgl2-shim\nmanifest=" + FileStamp(manifestPath) +
+            ? (L"nativeVersion=6-oneclient-lwjgl2-shim\nmanifest=" + FileStamp(manifestPath) +
                L"\nlwjgl2=" + FileStamp(oneClientSource) + L"\n")
             : (L"nativeVersion=4\nmanifest=" + FileStamp(manifestPath) +
                L"\nglfw=" + FileStamp(packageNativesDir + L"\\glfw.dll") + L"\n");
@@ -1600,9 +1602,7 @@ bool PrepareTargetNativeDir(
                 return true;
             }
         } else if (oneClientTarget) {
-            if (GetFileAttributesW((nativeDir + L"\\lwjgl64.dll").c_str()) != INVALID_FILE_ATTRIBUTES) {
-                return true;
-            }
+            if (FileExistsNonEmpty(oneClientDll)) return true;
         } else if (
             GetFileAttributesW((nativeDir + L"\\lwjgl.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
             GetFileAttributesW((nativeDir + L"\\glfw.dll").c_str()) != INVALID_FILE_ATTRIBUTES &&
@@ -1687,16 +1687,14 @@ bool PrepareTargetNativeDir(
     }
 
     if (oneClientTarget) {
-        // Pylon's desktop LWJGL3/SDL3 JNI native-kills UWP. 1.8.9 Display uses the same
-        // LWJGL2 CoreWindow shim as Soar (lwjgl64.dll).
-        const std::wstring destination = nativeDir + L"\\lwjgl64.dll";
-        if (!CopyFileW(oneClientSource.c_str(), destination.c_str(), FALSE)) {
+        // Use the UWP shim under the exact name requested by Legacy Fabric Sys.
+        if (!CopyFileW(oneClientSource.c_str(), oneClientDll.c_str(), FALSE)) {
             const DWORD error = GetLastError();
             WriteLogF(L"OneClient LWJGL2 copy failed: %s -> %s (Win32 error %lu)",
-                oneClientSource.c_str(), destination.c_str(), error);
+                oneClientSource.c_str(), oneClientDll.c_str(), error);
             return false;
         }
-        WriteLogF(L"Installed OneClient LWJGL2 UWP shim from %s", oneClientSource.c_str());
+        WriteLogF(L"Installed OneClient LWJGL2 UWP shim at %s", oneClientDll.c_str());
         CopyFileIfNeeded(packageNativesDir + L"\\mouse_support.dll", nativeDir + L"\\mouse_support.dll");
         DeleteFileW((nativeDir + L"\\jnidispatch.dll").c_str());
         DeleteFileW((nativeDir + L"\\SDL3.dll").c_str());

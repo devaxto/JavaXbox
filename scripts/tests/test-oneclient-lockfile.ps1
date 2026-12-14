@@ -66,7 +66,7 @@ foreach ($relative in $requiredSources) {
             }
         }
     }
-    if ($relative -eq "MC.Xbox/launch/runtime_manager.cpp" -and $text -notmatch "nativeVersion=5-oneclient-lwjgl2-shim") {
+    if ($relative -eq "MC.Xbox/launch/runtime_manager.cpp" -and $text -notmatch "nativeVersion=6-oneclient-lwjgl2-shim") {
         throw "runtime_manager.cpp does not install the LWJGL2 UWP shim for OneClient."
     }
     if ($relative -eq "oneclient_uwp/bandit_sdl_video.c" -and $text -notmatch "glfwGetGamepadState") {

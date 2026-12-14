@@ -2,7 +2,7 @@
 
 Bandit Launcher include il profilo **OneClient 1.8.9 Ornithe**. Non è un launcher separato: usa lo stesso host UWP, lo stesso login Microsoft, lo stesso controllo del possesso di Minecraft Java e gli stessi download in `LocalState`.
 
-Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (LWJGL3 + SDL3) sul desktop. Su Xbox i JNI Win32 di Pylon chiudono Bandit. Questo profilo avvia 1.8.9 Ornithe con lo **stesso shim LWJGL2 UWP di Soar** (`lwjgl64.dll`), senza caricare Pylon. Restano OSL e Kotlin. CrashPatch 2.3.1 richiede OneConfig e PolyCompose, escluse su Xbox. Overlay OneConfig e le altre mod native restano fuori.
+Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (LWJGL3 + SDL3) sul desktop. Su Xbox i JNI Win32 di Pylon chiudono Bandit. Questo profilo avvia 1.8.9 Ornithe con lo **stesso shim LWJGL2 UWP di Soar** (`lwjgl-windows-amd64.dll`), senza caricare Pylon. Restano OSL e Kotlin. CrashPatch 2.3.1 richiede OneConfig e PolyCompose, escluse su Xbox. Overlay OneConfig e le altre mod native restano fuori.
 
 ## Versioni bloccate
 
@@ -37,7 +37,7 @@ Per l'APPX, Bandit riutilizza il Java corrente se è già 25. Altrimenti include
 ## Percorso grafico e input
 
 1. Minecraft 1.8.9 chiama `org.lwjgl.opengl.Display` (LWJGL 2.9.4).
-2. Bandit mette `lwjgl64.dll` (shim CoreWindow, stesso di Soar) in `java.library.path`.
+2. Bandit mette `lwjgl-windows-amd64.dll` (shim CoreWindow, stesso di Soar) in `java.library.path`.
 3. Lo shim pubblica CoreWindow, GameInput e Mesa D3D12 in profilo compatibilità.
 4. Pylon non è caricato. OpenAL desktop non è caricato.
 
@@ -77,7 +77,7 @@ Gli altri profili restano invariati.
 | Componente | Stato | Note |
 | --- | --- | --- |
 | Pylon 0.3.3 | Esclusa | JNI LWJGL3/SDL3 Win32: su Xbox chiude Bandit. Display usa lo shim LWJGL2. |
-| Legacy LWJGL3 come mod Fabric | Non caricata | Non serve: lo shim è `lwjgl64.dll`. |
+| Legacy LWJGL3 come mod Fabric | Non caricata | Non serve: lo shim è `lwjgl-windows-amd64.dll`. |
 | SDL3 desktop nel JAR Pylon | Non caricato | Pylon non è in `fabric.addMods`. |
 | WindowsPriorityBoost 1.0.0 | Esclusa | Priorità processo desktop / JNA 5.19. Il compat mod la `breaks`. |
 | PolyPlus 2.6.8 | Esclusa | `EOSSDK-Win64-Shipping.dll`, `xaudio2_9redist.dll`, rnnoise. Native crash su UWP. |

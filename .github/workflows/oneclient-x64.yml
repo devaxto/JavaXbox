@@ -195,6 +195,7 @@ jobs:
               "runtime/version-mods/1.8.9-fabric-0.20.1/banditvault-oneclient-uwp-1.0.0.jar",
               "natives/glfw.dll",
               "natives/lwjgl2.dll",
+              "natives/mouse_support.dll",
               "runtime/soar/lwjgl.dll",
               "natives/oneclient/SDL3.dll"
             )
@@ -212,9 +213,31 @@ jobs:
                 throw "OneClient APPX download manifest missing verified LWJGL2 library $name."
               }
             }
+            # Stage the packaged shim under the same name as PrepareTargetNativeDir.
+            $header = Get-Content MC.Xbox/launch/runtime_manager.h -Raw
+            if ($header -notmatch 'kOneClientLwjglDll\[\] = L"([a-z0-9.-]+\.dll)"') {
+              throw "Missing OneClient LWJGL2 filename."
+            }
+            $shimName = $Matches[1]
+            $nativeDir = Join-Path $env:RUNNER_TEMP "oneclient-native-test"
+            New-Item -ItemType Directory -Force -Path $nativeDir | Out-Null
+            foreach ($file in @("lwjgl2.dll", "mouse_support.dll")) {
+              $entry = $zip.Entries | Where-Object { $_.FullName.Replace('\', '/') -eq "natives/$file" }
+              $dest = if ($file -eq "lwjgl2.dll") { $shimName } else { $file }
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $nativeDir $dest), $true)
+            }
           } finally {
             $zip.Dispose()
           }
+
+      - name: Load the packaged LWJGL2 shim through Legacy Fabric Sys
+        shell: pwsh
+        run: |
+          $nativeDir = Join-Path $env:RUNNER_TEMP "oneclient-native-test"
+          $env:PATH = "$nativeDir;$env:PATH"
+          $jar = Join-Path $env:RUNNER_TEMP "oneclient/libraries/oneclient/lwjgl2/lwjgl.jar"
+          & "$env:JAVA_HOME\bin\java.exe" --enable-native-access=ALL-UNNAMED "-Dorg.lwjgl.librarypath=$nativeDir" "-Djava.library.path=$nativeDir" -cp $jar scripts/tests/OneClientNativeTest.java
+          if ($LASTEXITCODE -ne 0) { throw "OneClient LWJGL2 native initialization failed." }
 
       - name: Stage OneClient release asset
         if: github.event_name != 'pull_request'
