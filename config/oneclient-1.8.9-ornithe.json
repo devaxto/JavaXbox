@@ -395,6 +395,19 @@
       "size": 80151
     }
   ],
+  "xboxMods": [
+    "osl",
+    "fabric-language-kotlin",
+    "sarcio",
+    "starlight",
+    "asynclogger",
+    "exploint",
+    "legacy-skin-layers",
+    "legacy-waveycapes",
+    "itemphysiclite",
+    "tooltipscroll",
+    "keyyyyyyyy"
+  ],
   "mods": [
     {
       "path": "mods/argentum-1.2.0.jar",

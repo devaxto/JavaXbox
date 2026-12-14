@@ -18,6 +18,17 @@ if (-not (Test-Path $loaderJar)) {
     throw "Fabric Loader $loaderVersion is required to compile the OneClient UWP compat mod."
 }
 
+$lock = Get-Content (Join-Path $root "config/oneclient-1.8.9-ornithe.json") -Raw | ConvertFrom-Json
+$mixin = $lock.loaderLibraries | Where-Object { $_.coordinate -like "net.fabricmc:sponge-mixin:*" }
+$mixinJar = Join-Path (Get-ConfigPath "GameDir") "libraries/$($mixin.path)"
+if (!(Test-Path -LiteralPath $mixinJar) -or (Get-FileHash -LiteralPath $mixinJar -Algorithm SHA1).Hash -ne $mixin.sha1) {
+    Ensure-Dir (Split-Path $mixinJar -Parent)
+    Invoke-WebRequest -UseBasicParsing -Uri $mixin.url -OutFile $mixinJar -TimeoutSec 120
+    if ((Get-FileHash -LiteralPath $mixinJar -Algorithm SHA1).Hash -ne $mixin.sha1) {
+        throw "OneClient Mixin SHA-1 verification failed."
+    }
+}
+
 $javaHome = Resolve-JavaHome
 $javac = Join-Path $javaHome "bin\javac.exe"
 $jar = Join-Path $javaHome "bin\jar.exe"
@@ -26,7 +37,7 @@ if (-not (Test-Path $javac)) { throw "javac.exe not found at $javac" }
 Remove-Item -Recurse -Force $buildRoot -ErrorAction SilentlyContinue
 Ensure-Dir $classesDir, $OutputDir
 $sources = @(Get-ChildItem $src -Recurse -Filter "*.java" | ForEach-Object { $_.FullName })
-& $javac --release 21 -cp $loaderJar -d $classesDir $sources
+& $javac --release 21 -proc:none -cp "$loaderJar;$mixinJar" -d $classesDir $sources
 if ($LASTEXITCODE -ne 0) { throw "OneClient UWP compat mod compile failed." }
 
 Copy-Item -Recurse (Join-Path $resources "*") $classesDir -Force

@@ -2,7 +2,7 @@
 
 Bandit Launcher include il profilo **OneClient 1.8.9 Ornithe**. Non è un launcher separato: usa lo stesso host UWP, lo stesso login Microsoft, lo stesso controllo del possesso di Minecraft Java e gli stessi download in `LocalState`.
 
-Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (LWJGL3 + SDL3) sul desktop. Su Xbox i JNI Win32 di Pylon chiudono Bandit. Questo profilo avvia 1.8.9 Ornithe con lo **stesso shim LWJGL2 UWP di Soar** (`lwjgl-windows-amd64.dll`), senza caricare Pylon. Restano OSL e Kotlin. CrashPatch 2.3.1 richiede OneConfig e PolyCompose, escluse su Xbox. Overlay OneConfig e le altre mod native restano fuori.
+Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (LWJGL3 + SDL3) sul desktop. Su Xbox i JNI Win32 di Pylon chiudono Bandit. Questo profilo avvia 1.8.9 Ornithe con lo **stesso shim LWJGL2 UWP di Soar** (`lwjgl-windows-amd64.dll`), senza caricare Pylon. Il profilo Xbox seleziona 11 mod del pacchetto ufficiale. CrashPatch 2.3.1 richiede OneConfig e PolyCompose, escluse su Xbox. Overlay OneConfig e le altre mod native restano fuori.
 
 ## Versioni bloccate
 
@@ -65,7 +65,10 @@ Le impostazioni `config/bandit-controller.properties` del layer Fabric 1.16.5–
 
 Il manifesto `runtime/manifests/1.8.9-fabric-0.20.1.tsv` elenca client, asset, librerie, le 80 mod, il resource pack e Legacy LWJGL3. Dopo il login, `EnsureRuntimeDownloads` li scrive in `LocalState/game/...`. All'avvio Bandit:
 
-- passa a Fabric i singoli JAR di OSL e Fabric Language Kotlin con `-Dfabric.addMods`
+- passa a Fabric i JAR indicati in `xboxMods` tramite `-Dfabric.addMods`
+- carica OSL e Fabric Language Kotlin, più Sarcio, Starlight, Async Logger ed Exploint per memoria, illuminazione, log e particelle
+- aggiunge Legacy Skin Layers, Legacy Wavey Capes, ItemPhysicLite, Tooltip Scroll e Keyyyyyyyy
+- mostra nel menu le ottimizzazioni rilevate da Fabric e in gioco il valore FPS di Minecraft
 - ignora la vecchia cartella `LocalState/runtime/oneclient-mods`
 - disabilita `crashpatch` per ID anche se è presente nel profilo, senza cancellare file
 - copia il resource pack nella cartella del profilo
@@ -84,10 +87,11 @@ Gli altri profili restano invariati.
 | Spark | Esclusa | Profiler nativo Windows. |
 | PolyBlur / LegacyGuiBlur | Escluse | Post-shader che su Mesa/D3D12 hanno già ucciso Soar. |
 | Screencapper | Esclusa | Cattura schermo desktop / AWT. |
-| OpenAL desktop | Rimosso dal JAR e dai nativi | Stesso fail-fast di Soar. L'audio di 1.8.9 resta muto su UWP. |
+| OpenAL desktop | Rimosso dal JAR e dai nativi | Stesso fail-fast di Soar. L'audio resta muto su UWP. Se Paulscode ha eliminato la mappa delle sorgenti, il controllo di riproduzione restituisce falso. |
 | JNA 5 `jnidispatch` | Non usato | 1.8.9 / oshi è JNA 3.4. Il JNA 5 del package abortisce il processo. |
 | OneConfig / PolyCompose | Esclusi | Overlay e `lwjgl-stb` nativi. Si possono riabilitare dopo un boot stabile. |
-| Polydium | Escluso | Renderer extra su Mesa/D3D12. |
+| Argentum, Argentum Extras, Cera e Polydium | Esclusi | Argentum richiede LWJGL3 e le altre tre mod dipendono da Argentum. |
+| Slipstream | Esclusa | Usa le API SDL, GLFW e Vulkan di LWJGL3. |
 | Mixin Yarn del controller Bandit | Non usati | 1.8.9 Ornithe usa Calamus `net/minecraft/unmapped/C_*`, non Yarn. |
 
 ## Verifiche

@@ -14,8 +14,8 @@ $testDir = Join-Path ([System.IO.Path]::GetTempPath()) "bandit-oneclient-$([Guid
 Ensure-Dir $testDir
 try {
     # Check the direct Fabric requirements of the downloaded Xbox subset.
-    $available = @("minecraft", "java", "fabricloader", "osl", "fabric-language-kotlin")
-    foreach ($id in @("osl", "fabric-language-kotlin")) {
+    $available = @("minecraft", "java", "fabricloader", "osl-core", "osl-config", "osl-entrypoints") + @($lock.xboxMods)
+    foreach ($id in $lock.xboxMods) {
         $mod = $lock.mods | Where-Object { $_.id -eq $id }
         $zip = [IO.Compression.ZipFile]::OpenRead((Join-Path $DependencyDir $mod.path))
         try {
@@ -63,6 +63,11 @@ try {
 
     & $java -cp $javaClassPath (Get-ProjectPath "scripts/RemapFabricClient.java") $client $remapped "net/minecraft/unmapped/C_"
     if ($LASTEXITCODE -ne 0) { throw "OneClient Calamus/TinyRemapper test failed." }
+    $soundMixin = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/mixin/SoundSourcesMixin.java"
+    & $javac -proc:none -cp $knotCp -d $testDir $soundMixin (Join-Path $PSScriptRoot "OneClientMixinTest.java")
+    if ($LASTEXITCODE -ne 0) { throw "OneClient mixin test compilation failed." }
+    & $java -cp $knotCp banditvault.oneclient.mixin.OneClientMixinTest $remapped
+    if ($LASTEXITCODE -ne 0) { throw "OneClient mixin test failed." }
 } finally {
     Remove-Item -LiteralPath $testDir -Recurse -Force
 }

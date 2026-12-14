@@ -3,7 +3,7 @@
   "id": "banditvault_oneclient_uwp",
   "version": "1.0.0",
   "name": "Bandit OneClient UWP",
-  "description": "Xbox UWP host glue for the official OneClient 1.8.9 Ornithe pack. Keeps Pylon on Bandit's GLFW CoreWindow and excludes desktop-only helpers.",
+  "description": "Xbox UWP host glue for the official OneClient 1.8.9 Ornithe pack. Uses LWJGL2 CoreWindow and the Xbox-compatible performance mods.",
   "authors": ["BanditVault"],
   "license": "LicenseRef-BanditLauncher",
   "environment": "client",
@@ -15,6 +15,7 @@
       "banditvault.oneclient.OneClientUwp"
     ]
   },
+  "mixins": ["oneclient-uwp.mixins.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "1.8.9",

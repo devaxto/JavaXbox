@@ -87,7 +87,16 @@ void FabricAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string>& 
         const std::wstring downloads = ctx.exeDir + L"\\game\\oneclient\\mods\\";
         for (const wchar_t* name : {
             L"ornithe-standard-libraries-0.22.2.jar",
-            L"fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar"
+            L"fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
+            L"Sarcio-1.2.1.jar",
+            L"starlight-1.0.0+1.8.9.jar",
+            L"asynclogger-2.2.3+1.8.9-ornithe.jar",
+            L"exploint-1.1.0+mc1.8.9.jar",
+            L"LegacySkinLayers-1.0.2.jar",
+            L"LegacyWaveyCapes-1.0.3.jar",
+            L"O-ItemPhysicLite-1.1.1.jar",
+            L"Tooltip-Scroll-Ornithe-1.1.0.jar",
+            L"Keyyyyyyyy-3.2.0+fabric.jar"
         }) {
             const std::wstring jar = downloads + name;
             if (FileExistsNonEmpty(jar)) {

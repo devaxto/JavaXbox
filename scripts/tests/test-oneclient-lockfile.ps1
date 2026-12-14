@@ -59,7 +59,7 @@ foreach ($relative in $requiredSources) {
         if ($text.Contains('oneclient-mods') -or !$text.Contains('-Dfabric.debug.disableModIds=crashpatch')) {
             throw "OneClient must ignore legacy staging and disable CrashPatch by Fabric ID."
         }
-        foreach ($id in @("osl", "fabric-language-kotlin")) {
+        foreach ($id in $lock.xboxMods) {
             $mod = $mods | Where-Object { $_.id -eq $id }
             if (!$mod -or !$text.Contains('L"' + (Split-Path $mod.path -Leaf) + '"')) {
                 throw "OneClient must pass the locked $id JAR directly to Fabric."
