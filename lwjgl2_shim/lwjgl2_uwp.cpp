@@ -66,6 +66,8 @@ int g_height = 1080;
 bool g_closeRequested = false;
 bool g_created = false;
 bool g_contextReady = false;
+bool g_oneClientView = false;
+double g_drawableScale = 1.0;
 LARGE_INTEGER g_qpcFreq = {};
 LARGE_INTEGER g_qpcStart = {};
 
@@ -277,14 +279,15 @@ void SyncSurfaceFromWindow(ICoreWindow* window) {
     if (FAILED(window->get_Bounds(&bounds)) || bounds.Width <= 0.0f || bounds.Height <= 0.0f) {
         return;
     }
-    const double scale = QueryRawPixelsPerViewPixel();
+    // Mesa may use a 1280x720 drawable even when the Xbox UI scale reports 150%.
+    const double scale = g_oneClientView ? g_drawableScale : QueryRawPixelsPerViewPixel();
     g_viewScale = scale > 0.0 ? scale : 1.0;
     int bw = static_cast<int>(bounds.Width * g_viewScale + 0.5);
     int bh = static_cast<int>(bounds.Height * g_viewScale + 0.5);
     if (bw <= 0 || bh <= 0) return;
     const int nativeW = bw;
     const int nativeH = bh;
-    CapSoarClientResolution(bw, bh);
+    if (!g_oneClientView) CapSoarClientResolution(bw, bh);
     if (bw != g_width || bh != g_height) {
         ShimLogF("CoreWindow surface %dx%d (native %dx%d bounds %.1fx%.1f scale=%.3f was %dx%d)",
             bw, bh, nativeW, nativeH, bounds.Width, bounds.Height, g_viewScale, g_width, g_height);
@@ -376,6 +379,7 @@ jclass FindMinecraftClass(JNIEnv* env) {
 void ForceMinecraftClientSize(JNIEnv* env) {
     if (!env || g_width <= 0 || g_height <= 0) return;
 
+    // Include Calamus Gen 2 names for OneClient alongside the Soar mappings.
     // Soar splash / ScaledResolution / NanoVG all read Minecraft.displayWidth/Height,
     // NOT Display.getWidth(). Runtime may be MCP, SRG, or Notch names.
     jclass mcCls = FindMinecraftClass(env);
@@ -389,7 +393,7 @@ void ForceMinecraftClientSize(JNIEnv* env) {
     }
 
     jmethodID getMc = nullptr;
-    const char* getMcNames[] = { "getMinecraft", "func_71410_x", "A", nullptr };
+    const char* getMcNames[] = { "m_20213497", "getMinecraft", "func_71410_x", "A", nullptr };
     for (int i = 0; getMcNames[i]; ++i) {
         getMc = env->GetStaticMethodID(mcCls, getMcNames[i], "()Lnet/minecraft/client/Minecraft;");
         if (getMc) break;
@@ -422,10 +426,10 @@ void ForceMinecraftClientSize(JNIEnv* env) {
     };
 
     // 1.8.9: MCP displayWidth/Height, SRG field_71443_c/field_71440_d, Notch often d/e.
-    const char* widthNames[] = { "displayWidth", "field_71443_c", "d", nullptr };
-    const char* heightNames[] = { "displayHeight", "field_71440_d", "e", nullptr };
-    const char* tempWNames[] = { "tempDisplayWidth", "field_71436_X", nullptr };
-    const char* tempHNames[] = { "tempDisplayHeight", "field_71435_Y", nullptr };
+    const char* widthNames[] = { "f_31800787", "displayWidth", "field_71443_c", "d", nullptr };
+    const char* heightNames[] = { "f_74192110", "displayHeight", "field_71440_d", "e", nullptr };
+    const char* tempWNames[] = { "f_34177036", "tempDisplayWidth", "field_71436_X", nullptr };
+    const char* tempHNames[] = { "f_35066023", "tempDisplayHeight", "field_71435_Y", nullptr };
     jfieldID widthField = findIntField(widthNames);
     jfieldID heightField = findIntField(heightNames);
     jfieldID tempWField = findIntField(tempWNames);
@@ -453,7 +457,11 @@ void ForceMinecraftClientSize(JNIEnv* env) {
     if (sizeChanged) {
         jfieldID fbField = nullptr;
         const char* fbNames[] = { "framebufferMc", "field_147124_at", "framebuffer", nullptr };
-        for (int i = 0; fbNames[i]; ++i) {
+        if (g_oneClientView) {
+            fbField = env->GetFieldID(mcCls, "f_14235564", "Lnet/minecraft/unmapped/C_06196994;");
+            if (!fbField) env->ExceptionClear();
+        }
+        for (int i = 0; !fbField && fbNames[i]; ++i) {
             fbField = env->GetFieldID(mcCls, fbNames[i], "Lnet/minecraft/client/shader/Framebuffer;");
             if (fbField) break;
             env->ExceptionClear();
@@ -477,7 +485,7 @@ void ForceMinecraftClientSize(JNIEnv* env) {
 
         if (fb) {
             jmethodID resize = nullptr;
-            const char* resizeNames[] = { "resize", "func_71370_a", "a", nullptr };
+            const char* resizeNames[] = { "m_60801884", "resize", "func_71370_a", "a", nullptr };
             for (int i = 0; resizeNames[i]; ++i) {
                 resize = env->GetMethodID(mcCls, resizeNames[i], "(II)V");
                 if (resize) break;
@@ -1607,6 +1615,12 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID) {
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
     (void)vm;
+    wchar_t view[2] = {};
+    g_oneClientView = GetEnvironmentVariableW(L"MC_ONECLIENT_VIEW", view, 2) == 1 && view[0] == L'1';
+    if (g_oneClientView) {
+        g_width = 1280;
+        g_height = 720;
+    }
     // This shim is only used by LWJGL2 / Soar (pre-1.13). Always request a
     // compatibility GL context — core profiles black-screen fixed-function 1.8.x.
     SetEnvironmentVariableW(L"MC_LEGACY_OPENGL_CONTEXT", L"1");
@@ -1656,7 +1670,7 @@ JNIEXPORT jlong JNICALL Java_org_lwjgl_opengl_WindowsDisplay_nCreateWindow(
         ThrowLWJGL(env, "Failed to resolve CoreWindow for Mesa (property/GetForCurrentThread)");
         return 0;
     }
-    // CoreWindow raw-pixel surface wins; never keep Soar's smaller DisplayMode.
+    // Prefer the live CoreWindow over the requested display mode.
     if (g_width <= 0 && width > 0) g_width = width;
     if (g_height <= 0 && height > 0) g_height = height;
     if (g_width <= 0) g_width = 1920;
@@ -1705,6 +1719,7 @@ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_WindowsDisplay_nDestroyWindow(JNIEn
     std::lock_guard<std::mutex> lock(g_mu);
     wglb::Destroy();
     g_contextReady = false;
+    g_drawableScale = 1.0;
     g_created = false;
     g_hwnd = nullptr;
     g_hdc = nullptr;
@@ -2018,7 +2033,8 @@ JNIEXPORT jobject JNICALL Java_org_lwjgl_opengl_WindowsContextImplementation_nCr
     }
     g_hwnd = hwnd;
 
-    if (!wglb::Active()) {
+    const bool newContext = !wglb::Active();
+    if (newContext) {
         if (!EnsureWindowAndContext()) {
             ThrowLWJGL(env, "Could not create WGL context");
             return nullptr;
@@ -2032,6 +2048,29 @@ JNIEXPORT jobject JNICALL Java_org_lwjgl_opengl_WindowsContextImplementation_nCr
     if (!g_hglrc) {
         ThrowLWJGL(env, "Could not create context");
         return nullptr;
+    }
+
+    // A freshly bound OpenGL context starts with a viewport matching its drawable.
+    // Read it before the game sets any viewport for its own framebuffer.
+    if (newContext && g_oneClientView && g_coreWindow) {
+        using GetInteger = void (APIENTRY*)(unsigned int, int*);
+        auto getInteger = reinterpret_cast<GetInteger>(wglb::GetProc("glGetIntegerv"));
+        int viewport[4] = {};
+        if (getInteger) getInteger(0x0BA2 /* GL_VIEWPORT */, viewport);
+        Rect bounds = {};
+        if (viewport[2] >= 320 && viewport[3] >= 240 &&
+            SUCCEEDED(g_coreWindow->get_Bounds(&bounds)) && bounds.Width > 0 && bounds.Height > 0) {
+            const double scale = viewport[2] / static_cast<double>(bounds.Width);
+            const double heightError = bounds.Height * scale - viewport[3];
+            if (scale >= 0.5 && scale <= 8.0 && heightError > -1 && heightError < 1) {
+                g_drawableScale = scale;
+                SyncSurfaceFromWindow(g_coreWindow.Get());
+                PublishRenderSurfaceSize(g_coreWindow.Get());
+                g_mouseX = g_width / 2;
+                g_mouseY = g_height / 2;
+                ForceClientSurfaceSize(env);
+            }
+        }
     }
 
     // Keep peer hdc in sync with active drawable.

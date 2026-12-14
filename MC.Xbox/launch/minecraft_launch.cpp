@@ -1142,6 +1142,7 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     const bool oneClientLoader = loaderId == LoaderId::Fabric &&
         minecraftVersion == L"1.8.9" &&
         loaderVersion == L"0.20.1";
+    SetEnvironmentVariableW(L"MC_ONECLIENT_VIEW", oneClientLoader ? L"1" : nullptr);
     if (oneClientLoader) {
         SetEnvironmentVariableW(L"MC_LEGACY_OPENGL_CONTEXT", L"1");
         SetEnvironmentVariableW(L"MC_OPENGL_BASE_CONTEXT", L"1");
@@ -1598,14 +1599,18 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     {
         wchar_t launchW[32] = {};
         wchar_t launchH[32] = {};
-        const DWORD wLen = GetEnvironmentVariableW(L"MC_LAUNCH_WIDTH", launchW, 32);
-        const DWORD hLen = GetEnvironmentVariableW(L"MC_LAUNCH_HEIGHT", launchH, 32);
+        const DWORD wLen = GetEnvironmentVariableW(oneClientLoader ? L"MC_VIEW_WIDTH" : L"MC_LAUNCH_WIDTH", launchW, 32);
+        const DWORD hLen = GetEnvironmentVariableW(oneClientLoader ? L"MC_VIEW_HEIGHT" : L"MC_LAUNCH_HEIGHT", launchH, 32);
         int width = 0;
         int height = 0;
         if (wLen > 0 && wLen < 32) width = _wtoi(launchW);
         if (hLen > 0 && hLen < 32) height = _wtoi(launchH);
-        if (width < 320) width = (soarLoader || oneClientLoader) ? 1920 : 0;
-        if (height < 240) height = (soarLoader || oneClientLoader) ? 1080 : 0;
+        if (oneClientLoader && (width < 320 || height < 240)) {
+            width = 1280;
+            height = 720;
+        }
+        if (width < 320) width = soarLoader ? 1920 : 0;
+        if (height < 240) height = soarLoader ? 1080 : 0;
         if (width > 0 && height > 0) {
             // Replace any prior --width/--height from manifests.
             auto stripDim = [](std::vector<std::string>& args, const char* key) {
@@ -1631,7 +1636,7 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
                 }
                 if (!hasFs) appArgs.push_back("--fullscreen");
             }
-            WriteLogF(L"Launch framebuffer size %dx%d (MC_LAUNCH_* / 1.8.9 defaults)", width, height);
+            WriteLogF(L"Launch framebuffer size %dx%d", width, height);
         }
     }
     if (loaderId == LoaderId::NeoForge && !neoForgeUniversalJar.empty()) {

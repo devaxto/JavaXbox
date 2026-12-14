@@ -374,6 +374,11 @@ public:
             swprintf_s(hbuf, L"%d", launchH);
             SetEnvironmentVariableW(L"MC_LAUNCH_WIDTH", wbuf);
             SetEnvironmentVariableW(L"MC_LAUNCH_HEIGHT", hbuf);
+            // OneClient starts in CoreWindow coordinates until Mesa exposes its drawable.
+            swprintf_s(wbuf, L"%d", static_cast<int>(bounds.Width + 0.5f));
+            swprintf_s(hbuf, L"%d", static_cast<int>(bounds.Height + 0.5f));
+            SetEnvironmentVariableW(L"MC_VIEW_WIDTH", wbuf);
+            SetEnvironmentVariableW(L"MC_VIEW_HEIGHT", hbuf);
             WriteLogF(L"SetWindow: MC_LAUNCH_SIZE=%dx%d (bounds %.1fx%.1f)",
                 launchW, launchH, bounds.Width, bounds.Height);
         }
