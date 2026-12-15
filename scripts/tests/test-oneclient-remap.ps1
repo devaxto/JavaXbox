@@ -63,6 +63,18 @@ try {
 
     & $java -cp $javaClassPath (Get-ProjectPath "scripts/RemapFabricClient.java") $client $remapped "net/minecraft/unmapped/C_"
     if ($LASTEXITCODE -ne 0) { throw "OneClient Calamus/TinyRemapper test failed." }
+    $skin = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/SkinPixels.java"
+    & $javac -proc:none -d $testDir $skin (Join-Path $PSScriptRoot "OneClientSkinTest.java")
+    if ($LASTEXITCODE -ne 0) { throw "OneClient skin test compilation failed." }
+    # Keep the UWP test separate from the desktop reference, which needs Graphics2D.
+    $initLog = & $java "-Xlog:class+init=info" "-Djava.awt.headless=false" -cp $testDir OneClientSkinTest
+    if ($LASTEXITCODE -ne 0) { throw "OneClient pixel conversion failed." }
+    if ($initLog -match 'Initializing .*Win32GraphicsEnvironment|Initializing .*GraphicsEnvironment\$LocalGE') {
+        throw "OneClient skin conversion initialized desktop display devices."
+    }
+    & $java "-Djava.awt.headless=true" -cp $testDir OneClientSkinTest $remapped
+    if ($LASTEXITCODE -ne 0) { throw "OneClient skin comparison failed." }
+
     $soundMixin = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/mixin/SoundSourcesMixin.java"
     & $javac -proc:none -cp $knotCp -d $testDir $soundMixin (Join-Path $PSScriptRoot "OneClientMixinTest.java")
     if ($LASTEXITCODE -ne 0) { throw "OneClient mixin test compilation failed." }
