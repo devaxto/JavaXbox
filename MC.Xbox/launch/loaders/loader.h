@@ -21,6 +21,7 @@ struct LoaderPreLaunchContext {
 };
 
 struct LoaderJvmContext {
+    std::vector<std::wstring> originalOneClientMods;
     LoaderId loader = LoaderId::Unknown;
     std::wstring exeDir;
     std::wstring packageDir;

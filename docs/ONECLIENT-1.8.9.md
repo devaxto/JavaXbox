@@ -2,7 +2,15 @@
 
 Bandit Launcher include il profilo **OneClient 1.8.9 Ornithe**. Non è un launcher separato: usa lo stesso host UWP, lo stesso login Microsoft, lo stesso controllo del possesso di Minecraft Java e gli stessi download in `LocalState`.
 
-Il pack ufficiale [oneclient-1.8.9-ornithe-multimc.zip](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip) usa **Pylon 0.3.3** (LWJGL3 + SDL3) sul desktop. Su Xbox i JNI Win32 di Pylon chiudono Bandit. Questo profilo avvia 1.8.9 Ornithe con lo **stesso shim LWJGL2 UWP di Soar** (`lwjgl-windows-amd64.dll`), senza caricare Pylon. Il profilo Xbox seleziona 11 mod del pacchetto ufficiale. CrashPatch 2.3.1 richiede OneConfig e PolyCompose, escluse su Xbox. Overlay OneConfig e le altre mod native restano fuori.
+## Profilo Original sperimentale
+
+Al primo avvio Bandit prova **Original** con 69 JAR del [pacchetto ufficiale](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip). PolyPlus gestisce il menu principale, OneConfig le impostazioni e PolyCompose la grafica dell’interfaccia. In gioco premi **freccia su** sul controller o **Maiusc destro** sulla tastiera per aprire OneConfig con il tasto predefinito. Il pannello Bandit resta nascosto.
+
+Il launcher verifica i file di `runtime/oneclient-original.tsv` prima di passare i percorsi a Fabric. La lista è generata dal lockfile escludendo gli 11 ID in `originalExclusions`. Il profilo carica i JAR completi di Argentum, Argentum Extras, Cera e Polydium. Il numero di mod in Fabric comprende anche le librerie annidate.
+
+### Recupero
+
+Bandit scrive `config/bandit-original-pending` nel profilo e lo cancella dopo 30 fotogrammi del menu o del mondo. Se l’avvio si interrompe prima, alla prossima pressione di Play torna a **Base**. Se il problema si presenta più tardi, scrivi `BASE` nei file `config/bandit-original-mode` e `config/bandit-render-mode` tramite Remote Files. Per riprovare, seleziona **OneClient [+] → Client / Render → Original** nel menu di compatibilità e riavvia Bandit.
 
 ## Versioni bloccate
 
@@ -36,15 +44,11 @@ Per l'APPX, Bandit riutilizza il Java corrente se è già 25. Altrimenti include
 
 ## Percorso grafico e input
 
-1. Minecraft 1.8.9 chiama `org.lwjgl.opengl.Display` (LWJGL 2.9.4).
-2. Bandit mette `lwjgl-windows-amd64.dll` (shim CoreWindow, stesso di Soar) in `java.library.path`.
-3. Lo shim pubblica CoreWindow, GameInput e Mesa D3D12 in profilo compatibilità.
-4. Pylon non è caricato. OpenAL desktop non è caricato.
-5. Le skin 64×32 e 64×64 vengono convertite in memoria senza chiamare `BufferedImage.getGraphics()`, che su Xbox tenta di enumerare i monitor Win32. Anche le texture a strati e gli stendardi vengono composti in memoria con trasparenza, mantenendo la colorazione originale di Minecraft.
+Original usa il Display LWJGL3 di Pylon, il driver SDL3 di Bandit e la finestra CoreWindow tramite GLFW e Mesa. Le DLL x64 di LWJGL, OpenGL e STB vengono estratte dai JAR verificati in una directory separata. Il driver SDL è quello incluso nell’APPX. Le modalità Base, Direct e HUD mantengono LWJGL2 con `lwjgl-windows-amd64.dll`. Entrambi i percorsi elaborano skin, texture a strati e stendardi senza enumerare i monitor Win32.
 
 ## Controlli Xbox (1.8.9)
 
-Il mapping GameInput è nello shim LWJGL2 UWP (come Soar), non nel driver SDL. Non usa i mixin Yarn del controller Fabric 1.20+.
+Original usa il driver SDL di Bandit. Le modalità di compatibilità usano lo shim LWJGL2. La freccia su apre OneConfig solo in Original.
 
 | Input | In gioco (mouse grabbed) | Nei menu |
 | --- | --- | --- |
@@ -62,7 +66,7 @@ Il mapping GameInput è nello shim LWJGL2 UWP (come Soar), non nel driver SDL. N
 
 Le impostazioni `config/bandit-controller.properties` del layer Fabric 1.16.5–1.21.11 non si applicano a questo profilo.
 
-## Prestazioni e pannello mod
+## Prestazioni e pannello delle modalità di compatibilità
 
 Al primo avvio del nuovo profilo video, Bandit salva le impostazioni esistenti in `options.txt.before-oneclient-video-v1` e imposta 3 chunk, grafica veloce, particelle minime, VBO attivi, rendering diretto, FPS illimitati e VSync disattivato. Disattiva nuvole, ombre delle entità, illuminazione uniforme e mipmap. Le modifiche successive nelle opzioni video vengono conservate.
 
@@ -72,7 +76,7 @@ Il pulsante **Hardware HUD** attiva o nasconde CPU, renderer OpenGL e tempi medi
 
 ### Argentum e Polydium su Xbox
 
-Nel pannello OneClient, **Argentum+Polydium** cambia modalità al riavvio. Il contatore delle 11 mod Fabric resta invariato perché Bandit carica singoli mixin dai JAR ufficiali locali. Verifica SHA-256 di Argentum 1.2.0, Polydium 1.4.30 e della libreria JOML inclusa prima di registrarli in Knot.
+Nel pannello OneClient, **Client / Render** cambia modalità al riavvio. Il contatore delle 11 mod Fabric resta invariato perché Bandit carica singoli mixin dai JAR ufficiali locali. Verifica SHA-256 di Argentum 1.2.0, Polydium 1.4.30 e della libreria JOML inclusa prima di registrarli in Knot.
 
 - **Direct** è la scelta iniziale. Riutilizza il volume di visibilità, riduce le letture di matrici OpenGL, raggruppa i poligoni delle parti dei modelli e gli sfondi dei tooltip. Usa le cache di collisione e le ottimizzazioni per chunk, ologrammi e bordi del mondo. Conserva le opzioni video esistenti, con rendering diretto predefinito.
 - **HUD** abilita anche i framebuffer se supportati per permettere a Polydium di riutilizzare i fotogrammi dell’interfaccia. La cache si attiva in base al carico e alla configurazione di Polydium. Il passaggio aggiuntivo può costare FPS.
@@ -82,7 +86,7 @@ Il controllo di visibilità usa un vertice estremo per piano per escludere chunk
 
 ## Download automatico
 
-Il manifesto `runtime/manifests/1.8.9-fabric-0.20.1.tsv` elenca client, asset, librerie, le 80 mod, il resource pack e Legacy LWJGL3. Dopo il login, `EnsureRuntimeDownloads` li scrive in `LocalState/game/...`. All'avvio Bandit:
+Il manifesto `runtime/manifests/1.8.9-fabric-0.20.1.tsv` elenca client, asset, librerie, le 80 mod, il resource pack e Legacy LWJGL3. Dopo il login, `EnsureRuntimeDownloads` li scrive in `LocalState/game/...`. Nelle modalità di compatibilità Bandit usa il sottoinsieme seguente.
 
 - passa a Fabric i JAR indicati in `xboxMods` tramite `-Dfabric.addMods`
 - carica OSL e Fabric Language Kotlin, più Sarcio, Starlight, Async Logger ed Exploint per memoria, illuminazione, log e particelle
@@ -98,18 +102,18 @@ Gli altri profili restano invariati.
 
 | Componente | Stato | Note |
 | --- | --- | --- |
-| Pylon 0.3.3 | Esclusa | JNI LWJGL3/SDL3 Win32: su Xbox chiude Bandit. Display usa lo shim LWJGL2. |
-| Legacy LWJGL3 come mod Fabric | Non caricata | Non serve: lo shim è `lwjgl-windows-amd64.dll`. |
-| SDL3 desktop nel JAR Pylon | Non caricato | Pylon non è in `fabric.addMods`. |
+| Pylon 0.3.3 | Original | Il driver SDL3 di Bandit sostituisce quello desktop. |
+| Legacy LWJGL3 come mod Fabric | Non caricata | Pylon fornisce già le classi LWJGL3. |
+| SDL3 desktop nel JAR Pylon | Non caricato | Bandit imposta `org.lwjgl.sdl.libname` sul driver UWP. |
 | WindowsPriorityBoost 1.0.0 | Esclusa | Priorità processo desktop / JNA 5.19. Il compat mod la `breaks`. |
-| PolyPlus 2.6.8 | Esclusa | `EOSSDK-Win64-Shipping.dll`, `xaudio2_9redist.dll`, rnnoise. Native crash su UWP. |
+| PolyPlus 2.6.8 | Original | Il menu è incluso. I servizi nativi EOS, audio e voce restano da verificare su UWP. |
 | Spark | Esclusa | Profiler nativo Windows. |
 | PolyBlur / LegacyGuiBlur | Escluse | Post-shader che su Mesa/D3D12 hanno già ucciso Soar. |
 | Screencapper | Esclusa | Cattura schermo desktop / AWT. |
-| OpenAL desktop | Rimosso dal JAR e dai nativi | Stesso fail-fast di Soar. L'audio resta muto su UWP. Se Paulscode ha eliminato la mappa delle sorgenti, il controllo di riproduzione restituisce falso. |
+| OpenAL desktop | Disattivato | Stesso fail-fast di Soar. L'audio resta muto su UWP. Se Paulscode ha eliminato la mappa delle sorgenti, il controllo di riproduzione restituisce falso. |
 | JNA 5 `jnidispatch` | Non usato | 1.8.9 / oshi è JNA 3.4. Il JNA 5 del package abortisce il processo. |
-| OneConfig / PolyCompose | Esclusi | Overlay e `lwjgl-stb` nativi. Si possono riabilitare dopo un boot stabile. |
-| Argentum e Polydium | Integrazione parziale | Sei mixin di Argentum e nove di Polydium, più altri sette in modalità HUD. Le mod desktop complete, Argentum Extras e Cera restano escluse. |
+| OneConfig / PolyCompose | Original | STB proviene dal JAR PolyCompose. |
+| Argentum e Polydium | Completi in Original | In compatibilità si usano sei mixin di Argentum e nove di Polydium, più altri sette in modalità HUD. |
 | Slipstream | Esclusa | Il presenter OpenGL della versione 0.2.0 è implementato solo per macOS. |
 | Mixin Yarn del controller Bandit | Non usati | 1.8.9 Ornithe usa Calamus `net/minecraft/unmapped/C_*`, non Yarn. |
 
@@ -119,6 +123,6 @@ Gli altri profili restano invariati.
 | --- | --- |
 | Cloud Linux | Lockfile e catalogo. Download e remapping Java 25 / Calamus quando il JDK 25 è presente. I manifest Soar e Fabric moderni non vengono toccati. |
 | GitHub Actions Windows | Il workflow [OneClient x64](../.github/workflows/oneclient-x64.yml) ripete lockfile, download, remapping, test crash, compilazione APPX x64 e presenza di GLFW, SDL3, loader 0.20.1 e compat mod. Non avvia Minecraft. |
-| Xbox Series S/X fisica | Login Microsoft reale, contesto Mesa sul CoreWindow, mapping GameInput, transizioni menu/gioco. Overlay OneConfig, audio e PolyPlus restano fuori da questo taglio. |
+| Xbox Series S/X fisica | Login Microsoft reale, contesto Mesa sul CoreWindow, mapping GameInput, transizioni menu/gioco. Verificare il menu PolyPlus, OneConfig, la stabilità e gli FPS sul server. |
 
 [Bandit Launcher e licenza](../LICENSE) © veroxsity / BanditVault. Le dipendenze restano sotto le proprie licenze. [Fabric Loader](https://github.com/FabricMC/fabric-loader/tree/0.20.1) | [Pylon](https://github.com/notdevcody/pylon/tree/v0.3.3) | [Legacy LWJGL3](https://modrinth.com/mod/moehreag-legacy-lwjgl3/version/1.2.11%2B1.8.9) | [OneClient / Polyfrost](https://polyfrost.org/projects/oneclient)

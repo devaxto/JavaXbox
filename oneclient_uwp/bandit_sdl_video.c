@@ -299,6 +299,9 @@ static void BanditPumpGamepad(void)
         }
     }
 
+    if (pad.buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP] != prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP]) {
+        BanditSendKey(SDL_SCANCODE_RSHIFT, pad.buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP]);
+    }
     if (pad.buttons[GLFW_GAMEPAD_BUTTON_START] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_START]) {
         BanditSendKey(SDL_SCANCODE_ESCAPE, true);
         BanditSendKey(SDL_SCANCODE_ESCAPE, false);
@@ -342,6 +345,28 @@ static bool BanditWarpMouse(SDL_Window *window, float x, float y)
 static void BanditWindowPixels(SDL_VideoDevice *device, SDL_Window *window, int *w, int *h)
 {
     glfwGetFramebufferSize(glfw_window, w, h);
+}
+
+// Pylon requests desktop changes even on a fixed-size CoreWindow. Complete the
+// requests with the actual window geometry and keep the installed tile icon.
+static bool BanditWindowPosition(SDL_VideoDevice *device, SDL_Window *window)
+{
+    window->last_position_pending = false;
+    SDL_SendWindowEvent(window, SDL_EVENT_WINDOW_MOVED, 0, 0);
+    return true;
+}
+
+static void BanditWindowSize(SDL_VideoDevice *device, SDL_Window *window)
+{
+    int w, h;
+    glfwGetWindowSize(glfw_window, &w, &h);
+    window->last_size_pending = false;
+    SDL_SendWindowEvent(window, SDL_EVENT_WINDOW_RESIZED, w, h);
+}
+
+static bool BanditWindowIcon(SDL_VideoDevice *device, SDL_Window *window, SDL_Surface *icon)
+{
+    return true;
 }
 
 static void BanditShowWindow(SDL_VideoDevice *device, SDL_Window *window)
@@ -435,6 +460,9 @@ static SDL_VideoDevice *BanditCreateDevice(void)
     device->CreateSDLWindow = BanditCreateWindow;
     device->DestroyWindow = BanditDestroyWindow;
     device->GetWindowSizeInPixels = BanditWindowPixels;
+    device->SetWindowPosition = BanditWindowPosition;
+    device->SetWindowSize = BanditWindowSize;
+    device->SetWindowIcon = BanditWindowIcon;
     device->ShowWindow = BanditShowWindow;
     device->RaiseWindow = BanditShowWindow;
     device->PumpEvents = BanditPumpEvents;

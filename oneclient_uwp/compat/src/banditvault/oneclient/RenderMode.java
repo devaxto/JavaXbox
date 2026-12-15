@@ -5,7 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 enum RenderMode {
-    DIRECT("Direct"), HUD("HUD"), BASE("Base");
+    DIRECT("Direct"), HUD("HUD"), BASE("Base"), ORIGINAL("Original");
 
     final String label;
     RenderMode(String label) { this.label = label; }
@@ -27,6 +27,7 @@ enum RenderMode {
 
     void save(Path config) throws IOException {
         Files.createDirectories(config);
-        Files.writeString(config.resolve("bandit-render-mode"), name());
+        Files.writeString(config.resolve("bandit-render-mode"), this == ORIGINAL ? "BASE" : name());
+        Files.writeString(config.resolve("bandit-original-mode"), this == ORIGINAL ? "ORIGINAL" : "BASE");
     }
 }

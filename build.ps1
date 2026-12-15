@@ -850,6 +850,13 @@ if ($oneClientTarget) {
     & (Join-Path $root "oneclient_uwp/build_sdl.ps1") `
         -GlfwLibrary (Join-Path $glfwBuildDir "glfw_uwp.lib") `
         -OutputDir (Join-Path $pkg "natives/oneclient")
+    $oneClientLock = Get-Content (Join-Path $root "config/oneclient-1.8.9-ornithe.json") -Raw | ConvertFrom-Json
+    $originalMods = foreach ($mod in $oneClientLock.mods) {
+        if ($mod.id -notin $oneClientLock.originalExclusions) {
+            @($mod.id, $mod.sha1, (Split-Path $mod.path -Leaf)) -join [char]9
+        }
+    }
+    $originalMods | Set-Content (Join-Path $pkg "runtime/oneclient-original.tsv") -Encoding ascii
     $oneClientModsDir = Join-Path $pkg "runtime\version-mods\1.8.9-fabric-0.20.1"
     Ensure-Dir $oneClientModsDir
     try {

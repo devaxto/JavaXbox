@@ -193,6 +193,7 @@ jobs:
               "runtime/manifests/1.8.9-fabric-0.20.1.tsv",
               "runtime/libraries/net/fabricmc/fabric-loader/0.20.1/fabric-loader-0.20.1.jar",
               "runtime/version-mods/1.8.9-fabric-0.20.1/banditvault-oneclient-uwp-1.0.0.jar",
+              "runtime/oneclient-original.tsv",
               "natives/glfw.dll",
               "natives/lwjgl2.dll",
               "natives/mouse_support.dll",
@@ -213,6 +214,17 @@ jobs:
                 throw "OneClient APPX download manifest missing verified LWJGL2 library $name."
               }
             }
+            $list = $zip.Entries | Where-Object { $_.FullName.Replace('\', '/') -eq "runtime/oneclient-original.tsv" }
+            $reader = [IO.StreamReader]::new($list.Open())
+            try { $rows = $reader.ReadToEnd().Trim() -split "\r?\n" } finally { $reader.Dispose() }
+            $original = @($lock.mods | Where-Object { $_.id -notin $lock.originalExclusions })
+            if ($rows.Count -ne $original.Count) { throw "Wrong OneClient mod count." }
+            foreach ($mod in $original) {
+              $row = @($mod.id, $mod.sha1, (Split-Path $mod.path -Leaf)) -join [char]9
+              if ($row -notin $rows -or !$downloads.Contains("game/oneclient/$($mod.path)`t$($mod.sha1)`t")) {
+                throw "Missing locked original mod $($mod.id)"
+              }
+            }
             # Stage the packaged shim under the same name as PrepareTargetNativeDir.
             $header = Get-Content MC.Xbox/launch/runtime_manager.h -Raw
             if ($header -notmatch 'kOneClientLwjglDll\[\] = L"([a-z0-9.-]+\.dll)"') {
@@ -221,9 +233,9 @@ jobs:
             $shimName = $Matches[1]
             $nativeDir = Join-Path $env:RUNNER_TEMP "oneclient-native-test"
             New-Item -ItemType Directory -Force -Path $nativeDir | Out-Null
-            foreach ($file in @("lwjgl2.dll", "mouse_support.dll")) {
+            foreach ($file in @("lwjgl2.dll", "mouse_support.dll", "glfw.dll", "oneclient/SDL3.dll")) {
               $entry = $zip.Entries | Where-Object { $_.FullName.Replace('\', '/') -eq "natives/$file" }
-              $dest = if ($file -eq "lwjgl2.dll") { $shimName } else { $file }
+              $dest = if ($file -eq "lwjgl2.dll") { $shimName } else { Split-Path $file -Leaf }
               [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $nativeDir $dest), $true)
             }
           } finally {
@@ -238,6 +250,19 @@ jobs:
           $jar = Join-Path $env:RUNNER_TEMP "oneclient/libraries/oneclient/lwjgl2/lwjgl.jar"
           & "$env:JAVA_HOME\bin\java.exe" --enable-native-access=ALL-UNNAMED "-Dorg.lwjgl.librarypath=$nativeDir" "-Djava.library.path=$nativeDir" -cp $jar scripts/tests/OneClientNativeTest.java
           if ($LASTEXITCODE -ne 0) { throw "OneClient LWJGL2 native initialization failed." }
+
+      - name: Verify the packaged SDL backend with Pylon
+        shell: pwsh
+        run: |
+          $nativeDir = Join-Path $env:RUNNER_TEMP "oneclient-native-test"
+          $env:PATH = "$nativeDir;$env:PATH"
+          $jar = Join-Path $env:RUNNER_TEMP "oneclient/mods/pylon-0.3.3.jar"
+          $zip = [IO.Compression.ZipFile]::OpenRead($jar)
+          try {
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($zip.GetEntry("windows/x64/org/lwjgl/lwjgl.dll"), (Join-Path $nativeDir "lwjgl.dll"), $true)
+          } finally { $zip.Dispose() }
+          & "$env:JAVA_HOME/bin/java.exe" --enable-native-access=ALL-UNNAMED "-Dorg.lwjgl.librarypath=$nativeDir" "-Dorg.lwjgl.sdl.libname=$nativeDir/SDL3.dll" -cp $jar scripts/tests/OneClientSdlTest.java
+          if ($LASTEXITCODE -ne 0) { throw "Pylon SDL3 driver probe failed." }
 
       - name: Stage OneClient release asset
         if: github.event_name != 'pull_request'

@@ -23,15 +23,10 @@
     "java": ">=25"
   },
   "breaks": {
-    "pylon": "*",
     "windows-priority-boost": "*",
-    "polyplus": "*",
     "spark": "*",
     "polyblur": "*",
     "blur": "*",
-    "screencapper": "*",
-    "oneconfig": "*",
-    "polycompose": "*",
-    "polydium": "*"
+    "screencapper": "*"
   }
 }

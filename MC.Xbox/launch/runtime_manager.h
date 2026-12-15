@@ -95,6 +95,8 @@ bool PrepareTargetNativeDir(
     const std::wstring& packageDir,
     const std::wstring& targetId,
     std::wstring& nativeDir);
+bool PrepareOriginalOneClient(const std::wstring& packageDir, const std::wstring& runtimeRoot,
+    const std::wstring& gameDir, const std::wstring& nativeDir, std::vector<std::wstring>& mods);
 bool RewriteOneClientPylonJar(const std::wstring& jarPath, const std::wstring& banditSdl3Path);
 bool Sha1File(const std::wstring& path, std::string* outHex);
 bool FileMatchesSha1(const std::wstring& path, const std::string& expectedSha1);

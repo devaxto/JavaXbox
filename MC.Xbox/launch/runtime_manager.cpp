@@ -1382,6 +1382,73 @@ static bool ExtractZipEntryDll(
     return ok;
 }
 
+// Original OneClient runs on Pylon's LWJGL3 classes. Only the Bandit build of SDL
+// may own CoreWindow. Keep the two native directories and class paths independent.
+bool PrepareOriginalOneClient(const std::wstring& packageDir, const std::wstring& runtimeRoot,
+    const std::wstring& gameDir, const std::wstring& nativeDir, std::vector<std::wstring>& mods) {
+    const auto config = gameDir + L"\\config\\";
+    const auto pending = config + L"bandit-original-pending";
+    const auto choice = config + L"bandit-original-mode";
+    std::wstring mode;
+    if (GetFileAttributesW(pending.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        WriteLog(L"Original OneClient startup interrupted. Restoring Base.");
+        if (WriteTextFile(config + L"bandit-render-mode", L"BASE") && WriteTextFile(choice, L"BASE")) {
+            DeleteFileW(pending.c_str());
+        }
+        return false;
+    }
+    if (ReadTextFile(choice, mode) && TrimWhitespace(mode) != L"ORIGINAL") return false;
+    if (!WriteTextFile(pending, L"starting")) return false;
+
+    std::ifstream input(packageDir + L"\\runtime\\oneclient-original.tsv", std::ios::binary);
+    std::vector<std::wstring> verified;
+    std::wstring pylon, compose;
+    std::string line;
+    while (std::getline(input, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        std::istringstream row(line);
+        std::string id, hash, name;
+        if (!std::getline(row, id, '\t') || !std::getline(row, hash, '\t') || !std::getline(row, name) ||
+            name.find_first_of("\\/:;") != std::string::npos) return false;
+        const auto jar = runtimeRoot + L"\\game\\oneclient\\mods\\" + a2w(name);
+        if (!FileMatchesSha1(jar, hash)) {
+            WriteLogF(L"Original OneClient verification failed: %s", jar.c_str());
+            return false;
+        }
+        if (id == "pylon") pylon = jar;
+        if (id == "polycompose") compose = jar;
+        verified.push_back(jar);
+    }
+    if (input.bad() || pylon.empty() || compose.empty() || !EnsureDirectoryTree(nativeDir)) return false;
+    if (!ExtractZipEntryDll(pylon, "windows/x64/org/lwjgl/lwjgl.dll", nativeDir + L"\\lwjgl.dll") ||
+        !ExtractZipEntryDll(pylon, "windows/x64/org/lwjgl/opengl/lwjgl_opengl.dll", nativeDir + L"\\lwjgl_opengl.dll") ||
+        !ExtractZipEntryDll(compose, "windows/x64/org/lwjgl/stb/lwjgl_stb.dll", nativeDir + L"\\lwjgl_stb.dll")) {
+        WriteLog(L"Original OneClient LWJGL3 native extraction failed");
+        return false;
+    }
+
+    SetEnvironmentVariableW(L"SDL_VIDEO_DRIVER", L"bandit");
+    SetEnvironmentVariableW(L"SDL_VIDEODRIVER", L"bandit");
+    if (!LoadPackagedLibrary(L"natives\\glfw.dll", 0)) {
+        WriteLogF(L"Bandit GLFW preload failed: %u", GetLastError());
+        return false;
+    }
+    HMODULE sdl = LoadPackagedLibrary(L"natives\\oneclient\\SDL3.dll", 0);
+    if (!sdl) {
+        WriteLogF(L"Bandit SDL preload failed: %u", GetLastError());
+        return false;
+    }
+    using MainReady = void (*)();
+    using SetHint = bool (*)(const char*, const char*, int);
+    auto ready = reinterpret_cast<MainReady>(GetProcAddress(sdl, "SDL_SetMainReady"));
+    auto hint = reinterpret_cast<SetHint>(GetProcAddress(sdl, "SDL_SetHintWithPriority"));
+    if (!ready || !hint) return false;
+    ready();
+    if (!hint("SDL_VIDEO_DRIVER", "bandit", 2 /* SDL_HINT_OVERRIDE */)) return false;
+    mods.swap(verified);
+    return true;
+}
+
 bool RewriteOneClientPylonJar(const std::wstring& jarPath, const std::wstring& banditSdl3Path) {
     if (jarPath.empty() || GetFileAttributesW(jarPath.c_str()) == INVALID_FILE_ATTRIBUTES) {
         return false;

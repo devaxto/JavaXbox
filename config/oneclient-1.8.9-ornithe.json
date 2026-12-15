@@ -395,6 +395,19 @@
       "size": 80151
     }
   ],
+  "originalExclusions": [
+    "crashpatch",
+    "windows-priority-boost",
+    "spark",
+    "polyblur",
+    "blur",
+    "screencapper",
+    "soundfix",
+    "soundtweaks",
+    "gla",
+    "slipstream",
+    "forgecompat"
+  ],
   "xboxMods": [
     "osl",
     "fabric-language-kotlin",

@@ -79,43 +79,50 @@ void FabricAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string>& 
         fabricAddMods.push_back(ctx.bundledModsDir);
     }
     if (IsOneClientTarget(ctx.minecraftVersion + L"-fabric-" + ctx.loaderVersion)) {
-        vmOptions.push_back("-Dbandit.oneclient.lwjglDir=" +
-            w2a(fwd(ctx.exeDir + L"\\game\\libraries\\oneclient\\lwjgl2")));
-        // A profile may contain CrashPatch under any filename. Block it by Fabric ID.
-        std::string disabled = "-Dfabric.debug.disableModIds=crashpatch";
-        for (const wchar_t* id : { L"legacy-skin-layers", L"legacy-waveycapes", L"itemphysiclite",
-                                   L"tooltipscroll", L"keyyyyyyyy" }) {
-            const auto marker = ctx.gameDir + L"\\config\\bandit-off-" + id;
-            if (GetFileAttributesW(marker.c_str()) != INVALID_FILE_ATTRIBUTES) {
-                disabled += "," + w2a(id);
-                WriteLogF(L"OneClient disabled by player: %s", id);
+        if (!ctx.originalOneClientMods.empty()) {
+            vmOptions.push_back("-Dbandit.oneclient.original=true");
+            vmOptions.push_back("-Dfabric.debug.disableModIds=crashpatch,windows-priority-boost,polyblur,blur,screencapper,spark");
+            fabricAddMods.insert(fabricAddMods.end(), ctx.originalOneClientMods.begin(), ctx.originalOneClientMods.end());
+            WriteLogF(L"OneClient original: %u locked mods via Pylon", static_cast<unsigned>(ctx.originalOneClientMods.size()));
+        } else {
+            vmOptions.push_back("-Dbandit.oneclient.lwjglDir=" +
+                w2a(fwd(ctx.exeDir + L"\\game\\libraries\\oneclient\\lwjgl2")));
+            // A profile may contain CrashPatch under any filename. Block it by Fabric ID.
+            std::string disabled = "-Dfabric.debug.disableModIds=crashpatch";
+            for (const wchar_t* id : { L"legacy-skin-layers", L"legacy-waveycapes", L"itemphysiclite",
+                                       L"tooltipscroll", L"keyyyyyyyy" }) {
+                const auto marker = ctx.gameDir + L"\\config\\bandit-off-" + id;
+                if (GetFileAttributesW(marker.c_str()) != INVALID_FILE_ATTRIBUTES) {
+                    disabled += "," + w2a(id);
+                    WriteLogF(L"OneClient disabled by player: %s", id);
+                }
             }
-        }
-        vmOptions.push_back(disabled);
-        // Pass individual locked JARs. Never scan the staging directory from older builds.
-        const std::wstring downloads = ctx.exeDir + L"\\game\\oneclient\\mods\\";
-        vmOptions.push_back("-Dbandit.oneclient.pack=" + w2a(fwd(downloads)));
-        for (const wchar_t* name : {
-            L"ornithe-standard-libraries-0.22.2.jar",
-            L"fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
-            L"Sarcio-1.2.1.jar",
-            L"starlight-1.0.0+1.8.9.jar",
-            L"asynclogger-2.2.3+1.8.9-ornithe.jar",
-            L"exploint-1.1.0+mc1.8.9.jar",
-            L"LegacySkinLayers-1.0.2.jar",
-            L"LegacyWaveyCapes-1.0.3.jar",
-            L"O-ItemPhysicLite-1.1.1.jar",
-            L"Tooltip-Scroll-Ornithe-1.1.0.jar",
-            L"Keyyyyyyyy-3.2.0+fabric.jar"
-        }) {
-            const std::wstring jar = downloads + name;
-            if (FileExistsNonEmpty(jar)) {
-                fabricAddMods.push_back(jar);
-            } else {
-                WriteLogF(L"Missing OneClient mod: %s", jar.c_str());
+            vmOptions.push_back(disabled);
+            // Pass individual locked JARs. Never scan the staging directory from older builds.
+            const std::wstring downloads = ctx.exeDir + L"\\game\\oneclient\\mods\\";
+            vmOptions.push_back("-Dbandit.oneclient.pack=" + w2a(fwd(downloads)));
+            for (const wchar_t* name : {
+                L"ornithe-standard-libraries-0.22.2.jar",
+                L"fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",
+                L"Sarcio-1.2.1.jar",
+                L"starlight-1.0.0+1.8.9.jar",
+                L"asynclogger-2.2.3+1.8.9-ornithe.jar",
+                L"exploint-1.1.0+mc1.8.9.jar",
+                L"LegacySkinLayers-1.0.2.jar",
+                L"LegacyWaveyCapes-1.0.3.jar",
+                L"O-ItemPhysicLite-1.1.1.jar",
+                L"Tooltip-Scroll-Ornithe-1.1.0.jar",
+                L"Keyyyyyyyy-3.2.0+fabric.jar"
+            }) {
+                const std::wstring jar = downloads + name;
+                if (FileExistsNonEmpty(jar)) {
+                    fabricAddMods.push_back(jar);
+                } else {
+                    WriteLogF(L"Missing OneClient mod: %s", jar.c_str());
+                }
             }
+            WriteLog(L"OneClient: CrashPatch disabled by Fabric ID");
         }
-        WriteLog(L"OneClient: CrashPatch disabled by Fabric ID");
     }
     if (ctx.launchVersion.find(L"fabric-loader-0.14.") != std::wstring::npos &&
         DirectoryExists(ctx.userModsDir)) {

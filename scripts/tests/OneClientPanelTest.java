@@ -40,6 +40,9 @@ public class OneClientPanelTest implements ModPanel.Painter {
             panel.click(10, 202, 0);
             if (!panel.hardware) throw new AssertionError();
             panel.click(10, 220, 0);
+            test.check(panel, "Original*");
+            if (!Files.readString(config.resolve("bandit-original-mode")).equals("ORIGINAL")) throw new AssertionError();
+            panel.click(10, 220, 0);
             test.check(panel, "Direct*");
             if (RenderMode.begin(config) != RenderMode.DIRECT) throw new AssertionError();
             new ModPanel(config, id -> true);
@@ -63,6 +66,7 @@ public class OneClientPanelTest implements ModPanel.Painter {
             Files.deleteIfExists(config.resolve("bandit-hide-hardware"));
             Files.deleteIfExists(config.resolve("bandit-render-mode"));
             Files.deleteIfExists(config.resolve("bandit-render-pending"));
+            Files.deleteIfExists(config.resolve("bandit-original-mode"));
             Files.deleteIfExists(marker);
             Files.deleteIfExists(config);
         }

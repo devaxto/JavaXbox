@@ -9,6 +9,7 @@ import net.fabricmc.loader.impl.launch.FabricLauncherBase;
 public final class LwjglBootstrap implements PreLaunchEntrypoint {
     @Override
     public void onPreLaunch() {
+        if (Boolean.getBoolean("bandit.oneclient.original")) return;
         var launcher = FabricLauncherBase.getLauncher();
         register(Path.of(System.getProperty("bandit.oneclient.lwjglDir")),
                 launcher::addToClassPath, launcher.getTargetClassLoader());

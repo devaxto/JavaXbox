@@ -1203,12 +1203,17 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     const bool oneClientLoader = loaderId == LoaderId::Fabric &&
         minecraftVersion == L"1.8.9" &&
         loaderVersion == L"0.20.1";
-    SetEnvironmentVariableW(L"MC_ONECLIENT_VIEW", oneClientLoader ? L"1" : nullptr);
+    std::vector<std::wstring> originalMods;
+    const auto pylonDir = nativesDir + L"\\original";
+    const bool original = oneClientLoader &&
+        PrepareOriginalOneClient(packageDir, exeDir, gameDir, pylonDir, originalMods);
+    SetEnvironmentVariableW(L"MC_ONECLIENT_VIEW", oneClientLoader && !original ? L"1" : nullptr);
     if (oneClientLoader) {
         SeedOneClientVideoOptions(gameDir);
         SetEnvironmentVariableW(L"MC_LEGACY_OPENGL_CONTEXT", L"1");
         SetEnvironmentVariableW(L"MC_OPENGL_BASE_CONTEXT", L"1");
-        WriteLog(L"OneClient 1.8.9: LWJGL2 UWP shim (Pylon/SDL3 skipped; org.lwjgl.sdl.libname unused)");
+        WriteLog(original ? L"OneClient original: Pylon + Bandit SDL3 + Mesa"
+                          : L"OneClient compatibility mode: LWJGL2 UWP shim");
     }
     if (soarLoader) {
         SetEnvironmentVariableW(L"MC_SOAR_SKIP_DOWNLOADS", L"1");
@@ -1239,7 +1244,7 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
         EnsureSoarXboxPerfProfile(gameDir);
     }
     // OneClient requires the exact Legacy Fabric DLL name prepared in nativesDir.
-    std::wstring lwjglNativeDir = nativesDir;
+    std::wstring lwjglNativeDir = original ? pylonDir : nativesDir;
     if (soarLoader) {
         const std::wstring soarDir = packageDir + L"\\runtime\\soar";
         if (!FileExistsNonEmpty(nativesDir + L"\\lwjgl64.dll") &&
@@ -1330,6 +1335,7 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     }
 
     LoaderJvmContext loaderCtx;
+    loaderCtx.originalOneClientMods.swap(originalMods);
     loaderCtx.loader = loaderId;
     loaderCtx.exeDir = exeDir;
     loaderCtx.packageDir = packageDir;
@@ -1487,8 +1493,8 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
         WriteLogF(L"java.security.properties override: %s", securityProps.c_str());
     }
     vmOptionStorage.push_back("-Djava.security.egd=file:/dev/urandom");
-    // LWJGL2 / Soar and Pylon/SDL need a real display path; headless breaks window creation.
-    if (loaderId == LoaderId::Soar || oneClientLoader) {
+    // Only desktop LWJGL2 Display needs AWT. Pylon uses SDL directly.
+    if (loaderId == LoaderId::Soar || (oneClientLoader && !original)) {
         vmOptionStorage.push_back("-Djava.awt.headless=false");
         WriteLog(oneClientLoader
             ? L"OneClient: java.awt.headless=false for LWJGL2 Display"
@@ -1533,7 +1539,12 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
         vmOptionStorage.push_back("-Dorg.lwjgl.util.DebugLoader=true");
     }
     vmOptionStorage.push_back("-Dorg.lwjgl.system.SharedLibraryExtractDirectory=" + w2a(fwd(lwjglTmpDir)));
-    if (oneClientLoader) {
+    if (original) {
+        vmOptionStorage.push_back("-Dorg.lwjgl.sdl.libname=" + w2a(fwd(packagedNativesDir + L"\\oneclient\\SDL3.dll")));
+        vmOptionStorage.push_back("-Dorg.lwjgl.system.allocator=system");
+        vmOptionStorage.push_back("-Dorg.lwjgl.openal.libname=" + w2a(fwd(pylonDir + L"\\OpenAL-disabled.dll")));
+        vmOptionStorage.push_back("-Dorg.lwjgl.opengl.explicitInit=true");
+    } else if (oneClientLoader) {
         WriteLogF(L"OneClient LWJGL2 shim: %s\\%s", lwjglNativeDir.c_str(), kOneClientLwjglDll);
     } else if (loaderId != LoaderId::Soar) {
         vmOptionStorage.push_back("-Dorg.lwjgl.glfw.libname=" + w2a(fwd(lwjglGlfwDll)));

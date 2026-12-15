@@ -56,7 +56,8 @@ final class ModPanel {
         if (!open) return false;
         if (x >= 4 && x < 166 && y >= RENDER_ROW && y < RENDER_ROW + 18) {
             RenderMode next = switch (selected) {
-                case BASE -> RenderMode.DIRECT;
+                case BASE -> RenderMode.ORIGINAL;
+                case ORIGINAL -> RenderMode.DIRECT;
                 case DIRECT -> RenderMode.HUD;
                 case HUD -> RenderMode.BASE;
             };
@@ -132,8 +133,8 @@ final class ModPanel {
         painter.text(hardware ? "ON" : "OFF", 119, HARDWARE_ROW + 5, 0x75f0ab);
         painter.box(RENDER_ROW, RENDER_ROW + 18, inside && y >= RENDER_ROW && y < RENDER_ROW + 18
                 ? 0xff225641 : 0xff101c1a);
-        painter.text("Argentum+Polydium", 10, RENDER_ROW + 5, 0xffffff);
-        painter.text(selected.label + (selected != active ? "*" : ""), 119, RENDER_ROW + 5, 0x75f0ab);
+        painter.text("Client / Render", 10, RENDER_ROW + 5, 0xffffff);
+        painter.text(selected.label + (selected != active ? "*" : ""), 106, RENDER_ROW + 5, 0x75f0ab);
         painter.text(failed ? "Save failed" : "* Restart for changes", 10, end + 4, 0xffcf73);
     }
 }
