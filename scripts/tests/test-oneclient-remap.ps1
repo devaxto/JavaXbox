@@ -77,7 +77,8 @@ try {
 
     $panel = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/ModPanel.java"
     $hardware = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/HardwareInfo.java"
-    & $javac -proc:none -d $testDir $panel $hardware (Join-Path $PSScriptRoot "OneClientPanelTest.java")
+    $modeSource = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/RenderMode.java"
+    & $javac -proc:none -d $testDir $panel $hardware $modeSource (Join-Path $PSScriptRoot "OneClientPanelTest.java")
     if ($LASTEXITCODE -ne 0) { throw "OneClient panel test compilation failed." }
     & $java -cp $testDir banditvault.oneclient.OneClientPanelTest
     if ($LASTEXITCODE -ne 0) { throw "OneClient panel test failed." }
@@ -93,6 +94,46 @@ try {
     }
     & $java "-Djava.awt.headless=true" -cp $knotCp banditvault.oneclient.mixin.OneClientMixinTest $remapped reference
     if ($LASTEXITCODE -ne 0) { throw "OneClient mixin test failed." }
+
+    # Exercise the actual Knot transformer with isolated mod and game directories.
+    $probe = Join-Path $testDir "render"
+    $classes = Join-Path $probe "classes"
+    $tests = Join-Path $probe "tests"
+    Ensure-Dir $classes, $tests
+    $compat = Get-ProjectPath "oneclient_uwp/compat"
+    $sources = @(Get-ChildItem (Join-Path $compat "src") -Filter "*.java" -Recurse | ForEach-Object { $_.FullName })
+    & $javac --release 21 -proc:none -cp $javaClassPath -d $classes $sources
+    if ($LASTEXITCODE -ne 0) { throw "OneClient render sources failed to compile." }
+    $compatJar = Join-Path $probe "compat.jar"
+    & (Join-Path $JavaHome "bin/jar$suffix") cf $compatJar -C $classes . -C (Join-Path $compat "resources") .
+    if ($LASTEXITCODE -ne 0) { throw "Failed to package render test mod." }
+    & $javac -proc:none -cp $javaClassPath -d $tests (Join-Path $PSScriptRoot "OneClientRenderTest.java")
+    if ($LASTEXITCODE -ne 0) { throw "OneClient render probe failed to compile." }
+    $renderMods = @($compatJar)
+    foreach ($artifact in $lock.mods) {
+        if ($artifact.id -in $lock.xboxMods) { $renderMods += Join-Path $DependencyDir $artifact.path }
+    }
+    $renderCp = @($tests) + $classPath
+    foreach ($artifact in $lock.gameLibraries) {
+        if ($artifact.path -and $artifact.coordinate -notlike "org.lwjgl.lwjgl:*") {
+            $renderCp += Join-Path $DependencyDir "libraries/$($artifact.path)"
+        }
+    }
+    $probeJar = Join-Path $probe "client.jar"
+    Copy-Item $remapped $probeJar
+    $probeOptions = @(
+        "-Dfabric.gameJarPath=$probeJar",
+        "-Dfabric.addMods=$($renderMods -join [IO.Path]::PathSeparator)",
+        "-Dbandit.oneclient.pack=$(Join-Path $DependencyDir 'mods')",
+        "-Dbandit.oneclient.lwjglDir=$(Join-Path $DependencyDir 'libraries/oneclient/lwjgl2')"
+    )
+    Push-Location $probe
+    try {
+        foreach ($mode in @("DIRECT", "HUD", "BASE")) {
+            & $java $probeOptions -cp ($renderCp -join [IO.Path]::PathSeparator) OneClientRenderTest $mode
+            if ($LASTEXITCODE -ne 0) { throw "OneClient render transformation failed for $mode." }
+        }
+    } finally { Pop-Location }
 } finally {
     Remove-Item -LiteralPath $testDir -Recurse -Force
 }

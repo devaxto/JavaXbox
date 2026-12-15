@@ -94,6 +94,7 @@ void FabricAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string>& 
         vmOptions.push_back(disabled);
         // Pass individual locked JARs. Never scan the staging directory from older builds.
         const std::wstring downloads = ctx.exeDir + L"\\game\\oneclient\\mods\\";
+        vmOptions.push_back("-Dbandit.oneclient.pack=" + w2a(fwd(downloads)));
         for (const wchar_t* name : {
             L"ornithe-standard-libraries-0.22.2.jar",
             L"fabric-language-kotlin-1.14.4+kotlin.2.5.0.jar",

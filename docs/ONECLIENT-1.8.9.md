@@ -70,6 +70,16 @@ Nel menu principale seleziona **OneClient [+]** in alto a sinistra con A. Il con
 
 Il pulsante **Hardware HUD** attiva o nasconde CPU, renderer OpenGL e tempi medi sullo schermo. Se OSHI non identifica la CPU, F3 usa il nome CPUID esposto dalla macchina virtuale o, in mancanza, il produttore o l’architettura. Il numero di processori logici è quello visibile alla JVM. La riga GL riporta il renderer del contesto di gioco. Host DXGI identifica separatamente l’adattatore hardware del launcher quando disponibile. La dicitura Software evidenzia i renderer software riconosciuti. Un nome generico non conferma l’accelerazione hardware. Frame indica l’intervallo medio tra due aggiornamenti. Display misura il tempo in Display.update, inclusi presentazione ed eventi, e non equivale al tempo GPU.
 
+### Argentum e Polydium su Xbox
+
+Nel pannello OneClient, **Argentum+Polydium** cambia modalità al riavvio. Il contatore delle 11 mod Fabric resta invariato perché Bandit carica singoli mixin dai JAR ufficiali locali. Verifica SHA-256 di Argentum 1.2.0, Polydium 1.4.30 e della libreria JOML inclusa prima di registrarli in Knot.
+
+- **Direct** è la scelta iniziale. Riutilizza il volume di visibilità, riduce le letture di matrici OpenGL, raggruppa i poligoni delle parti dei modelli e gli sfondi dei tooltip. Usa le cache di collisione e le ottimizzazioni per chunk, ologrammi e bordi del mondo. Conserva le opzioni video esistenti, con rendering diretto predefinito.
+- **HUD** abilita anche i framebuffer se supportati per permettere a Polydium di riutilizzare i fotogrammi dell’interfaccia. La cache si attiva in base al carico e alla configurazione di Polydium. Il passaggio aggiuntivo può costare FPS.
+- **Base** esclude i nuovi mixin. Se Bandit si chiude prima di raggiungere il menu, al tentativo successivo passa a Base. Per forzarlo da Remote Files scrivi `BASE` in `config/bandit-render-mode` nel profilo.
+
+Il controllo di visibilità usa un vertice estremo per piano per escludere chunk ed entità fuori dall’inquadratura. Le query di occlusione attraverso muri, il renderer del terreno Celeritas e l’instancing completo di Argentum richiedono altre API. I test su Java 25 applicano le trasformazioni con le 11 mod, verificano 10.000 casi di visibilità per modalità ottimizzata e simulano il ripristino senza avviare il gioco.
+
 ## Download automatico
 
 Il manifesto `runtime/manifests/1.8.9-fabric-0.20.1.tsv` elenca client, asset, librerie, le 80 mod, il resource pack e Legacy LWJGL3. Dopo il login, `EnsureRuntimeDownloads` li scrive in `LocalState/game/...`. All'avvio Bandit:
@@ -99,8 +109,8 @@ Gli altri profili restano invariati.
 | OpenAL desktop | Rimosso dal JAR e dai nativi | Stesso fail-fast di Soar. L'audio resta muto su UWP. Se Paulscode ha eliminato la mappa delle sorgenti, il controllo di riproduzione restituisce falso. |
 | JNA 5 `jnidispatch` | Non usato | 1.8.9 / oshi è JNA 3.4. Il JNA 5 del package abortisce il processo. |
 | OneConfig / PolyCompose | Esclusi | Overlay e `lwjgl-stb` nativi. Si possono riabilitare dopo un boot stabile. |
-| Argentum, Argentum Extras, Cera e Polydium | Esclusi | Argentum richiede LWJGL3 e le altre tre mod dipendono da Argentum. |
-| Slipstream | Esclusa | Usa le API SDL, GLFW e Vulkan di LWJGL3. |
+| Argentum e Polydium | Integrazione parziale | Sei mixin di Argentum e nove di Polydium, più altri sette in modalità HUD. Le mod desktop complete, Argentum Extras e Cera restano escluse. |
+| Slipstream | Esclusa | Il presenter OpenGL della versione 0.2.0 è implementato solo per macOS. |
 | Mixin Yarn del controller Bandit | Non usati | 1.8.9 Ornithe usa Calamus `net/minecraft/unmapped/C_*`, non Yarn. |
 
 ## Verifiche

@@ -14,6 +14,9 @@ final class ModPanel {
     private static final int OPTIONAL = 6;
     private static final int TOP = 25, ROW = 14;
     private static final int HARDWARE_ROW = TOP + ROW * IDS.length + 17;
+    private static final int RENDER_ROW = HARDWARE_ROW + 18;
+    private final RenderMode active = RenderMode.valueOf(System.getProperty("bandit.oneclient.renderActive", "BASE"));
+    private RenderMode selected = active;
     private final Path config;
     boolean hardware;
     private final boolean[] loaded = new boolean[IDS.length];
@@ -24,6 +27,11 @@ final class ModPanel {
 
     ModPanel(Path config, Predicate<String> isLoaded) {
         this.config = config;
+        try {
+            Files.deleteIfExists(config.resolve("bandit-render-pending"));
+        } catch (IOException e) {
+            System.err.println("[Bandit] Could not confirm render startup: " + e);
+        }
         hardware = !Files.exists(config.resolve("bandit-hide-hardware"));
         int count = 0;
         for (int i = 0; i < IDS.length; i++) {
@@ -46,6 +54,22 @@ final class ModPanel {
             return true;
         }
         if (!open) return false;
+        if (x >= 4 && x < 166 && y >= RENDER_ROW && y < RENDER_ROW + 18) {
+            RenderMode next = switch (selected) {
+                case BASE -> RenderMode.DIRECT;
+                case DIRECT -> RenderMode.HUD;
+                case HUD -> RenderMode.BASE;
+            };
+            try {
+                next.save(config);
+                selected = next;
+                failed = false;
+            } catch (IOException e) {
+                failed = true;
+                System.err.println("[Bandit] Cannot save render mode: " + e);
+            }
+            return true;
+        }
         if (x >= 4 && x < 166 && y >= HARDWARE_ROW && y < HARDWARE_ROW + 18) {
             try {
                 Files.createDirectories(config);
@@ -106,6 +130,10 @@ final class ModPanel {
                 ? 0xff225641 : 0xff142e28);
         painter.text("Hardware HUD", 10, HARDWARE_ROW + 5, 0xffffff);
         painter.text(hardware ? "ON" : "OFF", 119, HARDWARE_ROW + 5, 0x75f0ab);
+        painter.box(RENDER_ROW, RENDER_ROW + 18, inside && y >= RENDER_ROW && y < RENDER_ROW + 18
+                ? 0xff225641 : 0xff101c1a);
+        painter.text("Argentum+Polydium", 10, RENDER_ROW + 5, 0xffffff);
+        painter.text(selected.label + (selected != active ? "*" : ""), 119, RENDER_ROW + 5, 0x75f0ab);
         painter.text(failed ? "Save failed" : "* Restart for changes", 10, end + 4, 0xffcf73);
     }
 }

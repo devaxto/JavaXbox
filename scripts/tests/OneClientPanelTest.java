@@ -39,6 +39,15 @@ public class OneClientPanelTest implements ModPanel.Painter {
             if (panel.hardware || new ModPanel(config, id -> true).hardware) throw new AssertionError();
             panel.click(10, 202, 0);
             if (!panel.hardware) throw new AssertionError();
+            panel.click(10, 220, 0);
+            test.check(panel, "Direct*");
+            if (RenderMode.begin(config) != RenderMode.DIRECT) throw new AssertionError();
+            new ModPanel(config, id -> true);
+            if (Files.exists(config.resolve("bandit-render-pending"))) throw new AssertionError();
+            panel.click(10, 220, 0);
+            test.check(panel, "HUD*");
+            panel.click(10, 220, 0);
+            test.check(panel, "Base");
             panel.click(10, 28, 0);
             if (Files.exists(config.resolve("bandit-off-sarcio"))) throw new AssertionError();
             panel.click(10, 110, 0);
@@ -52,6 +61,8 @@ public class OneClientPanelTest implements ModPanel.Painter {
             if (Files.exists(marker)) throw new AssertionError();
         } finally {
             Files.deleteIfExists(config.resolve("bandit-hide-hardware"));
+            Files.deleteIfExists(config.resolve("bandit-render-mode"));
+            Files.deleteIfExists(config.resolve("bandit-render-pending"));
             Files.deleteIfExists(marker);
             Files.deleteIfExists(config);
         }

@@ -15,7 +15,8 @@
       "banditvault.oneclient.OneClientUwp"
     ]
   },
-  "mixins": ["oneclient-uwp.mixins.json"],
+  "accessWidener": "oneclient-render.accesswidener",
+  "mixins": ["oneclient-uwp.mixins.json", "bandit-argentum.json", "bandit-polydium.json", "bandit-render.json"],
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "1.8.9",

@@ -1,0 +1,17 @@
+accessWidener	v2	intermediary
+accessible	class	net/minecraft/unmapped/C_37925375$C_33848873
+accessible	class	net/minecraft/unmapped/C_37925375$C_22841735
+accessible	class	net/minecraft/unmapped/C_37925375$C_94039472
+accessible	class	net/minecraft/unmapped/C_37925375$C_48733410
+accessible	field	net/minecraft/unmapped/C_37925375	f_09774559	Lnet/minecraft/unmapped/C_37925375$C_33848873;
+accessible	field	net/minecraft/unmapped/C_37925375	f_11171919	Lnet/minecraft/unmapped/C_37925375$C_22841735;
+accessible	field	net/minecraft/unmapped/C_37925375	f_82897829	Lnet/minecraft/unmapped/C_37925375$C_48733410;
+accessible	field	net/minecraft/unmapped/C_37925375$C_94039472	f_52913165	Z
+accessible	field	net/minecraft/unmapped/C_74425583	f_30673679	I
+accessible	field	net/minecraft/unmapped/C_74425583	f_50328601	D
+accessible	field	net/minecraft/unmapped/C_74425583	f_76898687	D
+accessible	field	net/minecraft/unmapped/C_74425583	f_20716028	D
+accessible	field	net/minecraft/unmapped/C_74425583	f_78195516	D
+accessible	field	net/minecraft/unmapped/C_74425583	f_88095020	D
+accessible	field	net/minecraft/unmapped/C_74425583	f_48153616	F
+accessible	field	net/minecraft/unmapped/C_74425583	f_86368643	F
