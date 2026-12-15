@@ -255,6 +255,24 @@ jobs:
         shell: pwsh
         run: |
           $nativeDir = Join-Path $env:RUNNER_TEMP "oneclient-native-test"
+          # Desktop java.exe has no package graph. Supply the x64 framework
+          # declared by Package.appxmanifest for this isolated probe only.
+          . .\scripts\common.ps1
+          $tools = Resolve-VSTools
+          $dumpbin = Join-Path (Split-Path $tools.ClExe) "dumpbin.exe"
+          & $dumpbin /dependents "$nativeDir\SDL3.dll" "$nativeDir\glfw.dll"
+          $vs = (Resolve-Path "$($tools.MsvcRoot)\..\..\..").Path
+          $sdk = Join-Path ([Environment]::GetFolderPath("ProgramFilesX86")) "Microsoft SDKs"
+          $framework = Get-ChildItem -Path $vs,$sdk -Filter Microsoft.VCLibs.x64.14.00.appx -Recurse -File -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if ($framework) {
+            Write-Host "Staging $framework"
+            [IO.Compression.ZipFile]::ExtractToDirectory($framework.FullName, "$nativeDir\vclibs", $true)
+            $env:PATH = "$nativeDir\vclibs;$env:PATH"
+          }
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\onecore\x64\Microsoft.VC*.CRT\vcruntime140_app.dll" -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if ($crt) { $env:PATH = "$($crt.DirectoryName);$env:PATH" }
           $env:PATH = "$nativeDir;$env:PATH"
           $jar = Join-Path $env:RUNNER_TEMP "oneclient/mods/pylon-0.3.3.jar"
           $zip = [IO.Compression.ZipFile]::OpenRead($jar)
