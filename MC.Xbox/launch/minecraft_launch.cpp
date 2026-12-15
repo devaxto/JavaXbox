@@ -24,6 +24,10 @@
 #include <fcntl.h>
 #include <share.h>
 #include <errno.h>
+#include <cstring>
+#if defined(_M_X64)
+#include <intrin.h>
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -540,6 +544,28 @@ static void UpsertOptionsKey(std::wstring& text, const wchar_t* key, const wchar
         out.push_back(L'\n');
     }
     text.swap(out);
+}
+
+// The desktop OSHI registry probe needs JNA. Read the CPU exposed by the Xbox VM instead.
+static std::string OneClientCpuName() {
+#if defined(_M_X64)
+    int regs[4] = {};
+    __cpuid(regs, static_cast<int>(0x80000000u));
+    if (static_cast<unsigned>(regs[0]) >= 0x80000004u) {
+        char brand[49] = {};
+        for (unsigned i = 0; i < 3; ++i) {
+            __cpuid(regs, static_cast<int>(0x80000002u + i));
+            std::memcpy(brand + 16 * i, regs, 16);
+        }
+        std::string name(brand);
+        if (name.find_first_not_of(' ') != std::string::npos) return name;
+    }
+    __cpuid(regs, 0);
+    int vendor[] = { regs[1], regs[3], regs[2], 0 };
+    return reinterpret_cast<const char*>(vendor);
+#else
+    return {};
+#endif
 }
 
 // Apply once per OneClient profile. Keep later edits from Video Settings.
@@ -1489,6 +1515,8 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     vmOptionStorage.push_back("-Djava.io.tmpdir=" + w2a(fwd(jnaTmpDir)));
     vmOptionStorage.push_back("-Djna.tmpdir=" + w2a(fwd(jnaTmpDir)));
     if (oneClientLoader) {
+        const auto cpu = OneClientCpuName();
+        if (!cpu.empty()) vmOptionStorage.push_back("-Dbandit.oneclient.cpu=" + cpu);
         vmOptionStorage.push_back("-Djna.nosys=true");
         vmOptionStorage.push_back("-Djna.nounpack=true");
         WriteLog(L"OneClient: JNA native load disabled (oshi must not LoadLibrary Win32 jnidispatch)");

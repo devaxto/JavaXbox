@@ -12,6 +12,10 @@ public final class PerformanceDisplay implements ModPanel.Painter {
     private final MethodHandle minecraft, font, drawText, fps;
     private final MethodHandle rectangle;
     private final ModPanel panel;
+    private final String cpu = "CPU: " + HardwareInfo.CPU;
+    private final String adapter = System.getenv("MC_HOST_DXGI_ADAPTER");
+    private final String adapterLabel = adapter == null ? null : "Host DXGI: " + adapter;
+    private final String rendererName = HardwareInfo.renderer();
     private Object menuFont;
     private int lastFps = -1;
     private String label = "";
@@ -71,5 +75,12 @@ public final class PerformanceDisplay implements ModPanel.Painter {
             label = current + " FPS";
         }
         drawText.invoke(renderer, label, 5f, 5f, 0xFFFFFF);
+        if (panel.hardware) {
+            drawText.invoke(renderer, cpu, 5f, 16f, 0xFFFFFF);
+            drawText.invoke(renderer, rendererName, 5f, 27f,
+                    rendererName.startsWith("Software:") ? 0xFF9966 : 0x75F0AB);
+            drawText.invoke(renderer, HardwareInfo.timings, 5f, 38f, 0xFFFFFF);
+            if (adapterLabel != null) drawText.invoke(renderer, adapterLabel, 5f, 49f, 0xFFFFFF);
+        }
     }
 }

@@ -76,7 +76,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "OneClient skin comparison failed." }
 
     $panel = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/ModPanel.java"
-    & $javac -proc:none -d $testDir $panel (Join-Path $PSScriptRoot "OneClientPanelTest.java")
+    $hardware = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/HardwareInfo.java"
+    & $javac -proc:none -d $testDir $panel $hardware (Join-Path $PSScriptRoot "OneClientPanelTest.java")
     if ($LASTEXITCODE -ne 0) { throw "OneClient panel test compilation failed." }
     & $java -cp $testDir banditvault.oneclient.OneClientPanelTest
     if ($LASTEXITCODE -ne 0) { throw "OneClient panel test failed." }

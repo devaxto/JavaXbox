@@ -68,6 +68,8 @@ Al primo avvio del nuovo profilo video, Bandit salva le impostazioni esistenti i
 
 Nel menu principale seleziona **OneClient [+]** in alto a sinistra con A. Il contatore include le due librerie e mostra le mod effettivamente rilevate da Fabric. Le ultime cinque righe sono modificabili. L’asterisco segnala modifiche che richiedono il riavvio di Bandit. Per confrontare le prestazioni su un server affollato, disattiva 3D Skin Layers, Wavey Capes e ItemPhysic Lite e misura nello stesso punto. Per ripristinarle seleziona di nuovo le stesse righe e riavvia.
 
+Il pulsante **Hardware HUD** attiva o nasconde CPU, renderer OpenGL e tempi medi sullo schermo. Se OSHI non identifica la CPU, F3 usa il nome CPUID esposto dalla macchina virtuale o, in mancanza, il produttore o l’architettura. Il numero di processori logici è quello visibile alla JVM. La riga GL riporta il renderer del contesto di gioco. Host DXGI identifica separatamente l’adattatore hardware del launcher quando disponibile. La dicitura Software evidenzia i renderer software riconosciuti. Un nome generico non conferma l’accelerazione hardware. Frame indica l’intervallo medio tra due aggiornamenti. Display misura il tempo in Display.update, inclusi presentazione ed eventi, e non equivale al tempo GPU.
+
 ## Download automatico
 
 Il manifesto `runtime/manifests/1.8.9-fabric-0.20.1.tsv` elenca client, asset, librerie, le 80 mod, il resource pack e Legacy LWJGL3. Dopo il login, `EnsureRuntimeDownloads` li scrive in `LocalState/game/...`. All'avvio Bandit:

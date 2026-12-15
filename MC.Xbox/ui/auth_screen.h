@@ -132,6 +132,15 @@ public:
             return false;
         }
 
+        // Keep the host hardware name separate from the renderer selected by Mesa.
+        DXGI_ADAPTER_DESC hostAdapter = {};
+        if (d3dDriverType_ == D3D_DRIVER_TYPE_HARDWARE &&
+            SUCCEEDED(adapter->GetDesc(&hostAdapter)) && hostAdapter.Description[0]) {
+            SetEnvironmentVariableW(L"MC_HOST_DXGI_ADAPTER", hostAdapter.Description);
+        } else {
+            SetEnvironmentVariableW(L"MC_HOST_DXGI_ADAPTER", nullptr);
+        }
+
         ComPtr<IDXGIFactory2> dxgiFactory;
         hr = adapter->GetParent(IID_PPV_ARGS(dxgiFactory.GetAddressOf()));
         if (FAILED(hr)) {

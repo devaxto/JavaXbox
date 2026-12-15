@@ -14,7 +14,7 @@ import org.objectweb.asm.tree.MethodNode;
 public class OneClientMixinTest extends SoundSourcesMixin {
     private static MethodNode method(ZipFile jar, String name, String signature) throws Exception {
         ClassNode node = new ClassNode();
-        try (var stream = jar.getInputStream(jar.getEntry("net/minecraft/unmapped/" + name + ".class"))) {
+        try (var stream = jar.getInputStream(jar.getEntry("net/minecraft/" + (name.startsWith("client/") ? "" : "unmapped/") + name + ".class"))) {
             new ClassReader(stream).accept(node, ClassReader.SKIP_DEBUG);
         }
         return node.methods.stream().filter(m -> (m.name + m.desc).equals(signature))
@@ -75,6 +75,14 @@ public class OneClientMixinTest extends SoundSourcesMixin {
 
     public static void main(String[] args) throws Exception {
         try (var jar = new ZipFile(args[0])) {
+            method(jar, "C_16155876", "m_24812603()Ljava/lang/String;");
+            var update = method(jar, "client/Minecraft", "m_66101954()V");
+            int updates = 0;
+            for (var instruction : update.instructions) {
+                if (instruction instanceof MethodInsnNode call && call.owner.equals("org/lwjgl/opengl/Display")
+                        && call.name.equals("update") && call.desc.equals("()V")) updates++;
+            }
+            if (updates != 1) throw new AssertionError("Unexpected Display.update count: " + updates);
             verifyLayers(jar, "C_75568734", 1);
             verifyLayers(jar, "C_80745364", 2);
             testLayers(args.length > 1);

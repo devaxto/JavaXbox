@@ -13,7 +13,9 @@ final class ModPanel {
             "Fabric Kotlin", "3D Skin Layers", "Wavey Capes", "ItemPhysic Lite", "Tooltip Scroll", "Key Repeat"};
     private static final int OPTIONAL = 6;
     private static final int TOP = 25, ROW = 14;
+    private static final int HARDWARE_ROW = TOP + ROW * IDS.length + 17;
     private final Path config;
+    boolean hardware;
     private final boolean[] loaded = new boolean[IDS.length];
     private final boolean[] off = new boolean[IDS.length];
     private final boolean[] initiallyOff = new boolean[IDS.length];
@@ -22,6 +24,7 @@ final class ModPanel {
 
     ModPanel(Path config, Predicate<String> isLoaded) {
         this.config = config;
+        hardware = !Files.exists(config.resolve("bandit-hide-hardware"));
         int count = 0;
         for (int i = 0; i < IDS.length; i++) {
             loaded[i] = isLoaded.test(IDS[i]);
@@ -43,6 +46,20 @@ final class ModPanel {
             return true;
         }
         if (!open) return false;
+        if (x >= 4 && x < 166 && y >= HARDWARE_ROW && y < HARDWARE_ROW + 18) {
+            try {
+                Files.createDirectories(config);
+                Path hidden = config.resolve("bandit-hide-hardware");
+                if (hardware) Files.createFile(hidden);
+                else Files.deleteIfExists(hidden);
+                hardware = !hardware;
+                failed = false;
+            } catch (IOException e) {
+                failed = true;
+                System.err.println("[Bandit OneClient] Cannot save HUD settings: " + e);
+            }
+            return true;
+        }
         if (x < 4 || x >= 166 || y < TOP || y >= TOP + ROW * IDS.length) {
             open = false;
             return true;
@@ -85,6 +102,10 @@ final class ModPanel {
             String state = pending ? (off[i] ? "OFF*" : "ON*") : loaded[i] ? "ON" : off[i] ? "OFF" : "Missing";
             painter.text(state, 119, top + 3, pending ? 0xffcf73 : loaded[i] ? 0x75f0ab : 0xff9999);
         }
+        painter.box(HARDWARE_ROW, HARDWARE_ROW + 18, inside && y >= HARDWARE_ROW && y < HARDWARE_ROW + 18
+                ? 0xff225641 : 0xff142e28);
+        painter.text("Hardware HUD", 10, HARDWARE_ROW + 5, 0xffffff);
+        painter.text(hardware ? "ON" : "OFF", 119, HARDWARE_ROW + 5, 0x75f0ab);
         painter.text(failed ? "Save failed" : "* Restart for changes", 10, end + 4, 0xffcf73);
     }
 }
