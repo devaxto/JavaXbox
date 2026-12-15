@@ -76,9 +76,15 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "OneClient skin comparison failed." }
 
     $soundMixin = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/mixin/SoundSourcesMixin.java"
-    & $javac -proc:none -cp $knotCp -d $testDir $soundMixin (Join-Path $PSScriptRoot "OneClientMixinTest.java")
+    $layerMixin = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/mixin/LayeredTextureMixin.java"
+    & $javac -proc:none -cp $knotCp -d $testDir $soundMixin $layerMixin (Join-Path $PSScriptRoot "OneClientMixinTest.java")
     if ($LASTEXITCODE -ne 0) { throw "OneClient mixin test compilation failed." }
-    & $java -cp $knotCp banditvault.oneclient.mixin.OneClientMixinTest $remapped
+    $layerLog = & $java "-Xlog:class+init=info" "-Djava.awt.headless=false" -cp $knotCp banditvault.oneclient.mixin.OneClientMixinTest $remapped
+    if ($LASTEXITCODE -ne 0) { throw "OneClient texture test failed." }
+    if ($layerLog -match 'Initializing .*Win32GraphicsEnvironment|Initializing .*GraphicsEnvironment\$LocalGE') {
+        throw "OneClient texture composition initialized desktop display devices."
+    }
+    & $java "-Djava.awt.headless=true" -cp $knotCp banditvault.oneclient.mixin.OneClientMixinTest $remapped reference
     if ($LASTEXITCODE -ne 0) { throw "OneClient mixin test failed." }
 } finally {
     Remove-Item -LiteralPath $testDir -Recurse -Force

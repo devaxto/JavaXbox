@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "banditvault.oneclient.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["SkinImageMixin", "SoundSourcesMixin", "MenuMixin", "HudMixin"],
+  "client": ["SkinImageMixin", "LayeredTextureMixin", "SoundSourcesMixin", "MenuMixin", "HudMixin"],
   "injectors": { "defaultRequire": 1 }
 }

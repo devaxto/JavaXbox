@@ -40,7 +40,7 @@ Per l'APPX, Bandit riutilizza il Java corrente se è già 25. Altrimenti include
 2. Bandit mette `lwjgl-windows-amd64.dll` (shim CoreWindow, stesso di Soar) in `java.library.path`.
 3. Lo shim pubblica CoreWindow, GameInput e Mesa D3D12 in profilo compatibilità.
 4. Pylon non è caricato. OpenAL desktop non è caricato.
-5. Le skin 64×32 e 64×64 vengono convertite in memoria senza chiamare `BufferedImage.getGraphics()`, che su Xbox tenta di enumerare i monitor Win32.
+5. Le skin 64×32 e 64×64 vengono convertite in memoria senza chiamare `BufferedImage.getGraphics()`, che su Xbox tenta di enumerare i monitor Win32. Anche le texture a strati e gli stendardi vengono composti in memoria con trasparenza, mantenendo la colorazione originale di Minecraft.
 
 ## Controlli Xbox (1.8.9)
 
