@@ -75,6 +75,12 @@ try {
     & $java "-Djava.awt.headless=true" -cp $testDir OneClientSkinTest $remapped
     if ($LASTEXITCODE -ne 0) { throw "OneClient skin comparison failed." }
 
+    $panel = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/ModPanel.java"
+    & $javac -proc:none -d $testDir $panel (Join-Path $PSScriptRoot "OneClientPanelTest.java")
+    if ($LASTEXITCODE -ne 0) { throw "OneClient panel test compilation failed." }
+    & $java -cp $testDir banditvault.oneclient.OneClientPanelTest
+    if ($LASTEXITCODE -ne 0) { throw "OneClient panel test failed." }
+
     $soundMixin = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/mixin/SoundSourcesMixin.java"
     $layerMixin = Get-ProjectPath "oneclient_uwp/compat/src/banditvault/oneclient/mixin/LayeredTextureMixin.java"
     & $javac -proc:none -cp $knotCp -d $testDir $soundMixin $layerMixin (Join-Path $PSScriptRoot "OneClientMixinTest.java")

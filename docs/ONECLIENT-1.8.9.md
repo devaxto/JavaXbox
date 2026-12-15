@@ -62,6 +62,12 @@ Il mapping GameInput è nello shim LWJGL2 UWP (come Soar), non nel driver SDL. N
 
 Le impostazioni `config/bandit-controller.properties` del layer Fabric 1.16.5–1.21.11 non si applicano a questo profilo.
 
+## Prestazioni e pannello mod
+
+Al primo avvio del nuovo profilo video, Bandit salva le impostazioni esistenti in `options.txt.before-oneclient-video-v1` e imposta 3 chunk, grafica veloce, particelle minime, VBO attivi, rendering diretto, FPS illimitati e VSync disattivato. Disattiva nuvole, ombre delle entità, illuminazione uniforme e mipmap. Le modifiche successive nelle opzioni video vengono conservate.
+
+Nel menu principale seleziona **OneClient [+]** in alto a sinistra con A. Il contatore include le due librerie e mostra le mod effettivamente rilevate da Fabric. Le ultime cinque righe sono modificabili. L’asterisco segnala modifiche che richiedono il riavvio di Bandit. Per confrontare le prestazioni su un server affollato, disattiva 3D Skin Layers, Wavey Capes e ItemPhysic Lite e misura nello stesso punto. Per ripristinarle seleziona di nuovo le stesse righe e riavvia.
+
 ## Download automatico
 
 Il manifesto `runtime/manifests/1.8.9-fabric-0.20.1.tsv` elenca client, asset, librerie, le 80 mod, il resource pack e Legacy LWJGL3. Dopo il login, `EnsureRuntimeDownloads` li scrive in `LocalState/game/...`. All'avvio Bandit:

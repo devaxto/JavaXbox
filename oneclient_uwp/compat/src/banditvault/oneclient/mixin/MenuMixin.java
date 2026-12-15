@@ -9,7 +9,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "net.minecraft.unmapped.C_95462098", remap = false)
 abstract class MenuMixin {
     @Inject(method = "m_93956703(IIF)V", at = @At("TAIL"))
-    private void banditMenu(CallbackInfo ci) {
-        PerformanceDisplay.draw(true);
+    private void banditMenu(int x, int y, float delta, CallbackInfo ci) {
+        PerformanceDisplay.draw(true, x, y);
+    }
+
+    @Inject(method = "m_23755539(III)V", at = @At("HEAD"), cancellable = true)
+    private void banditClick(int x, int y, int button, CallbackInfo ci) {
+        if (PerformanceDisplay.click(x, y, button)) ci.cancel();
     }
 }

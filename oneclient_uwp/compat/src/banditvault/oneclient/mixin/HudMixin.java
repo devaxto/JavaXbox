@@ -10,6 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class HudMixin {
     @Inject(method = "m_94668477(F)V", at = @At("TAIL"))
     private void banditHud(CallbackInfo ci) {
-        PerformanceDisplay.draw(false);
+        PerformanceDisplay.draw(false, 0, 0);
     }
 }

@@ -82,7 +82,16 @@ void FabricAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string>& 
         vmOptions.push_back("-Dbandit.oneclient.lwjglDir=" +
             w2a(fwd(ctx.exeDir + L"\\game\\libraries\\oneclient\\lwjgl2")));
         // A profile may contain CrashPatch under any filename. Block it by Fabric ID.
-        vmOptions.push_back("-Dfabric.debug.disableModIds=crashpatch");
+        std::string disabled = "-Dfabric.debug.disableModIds=crashpatch";
+        for (const wchar_t* id : { L"legacy-skin-layers", L"legacy-waveycapes", L"itemphysiclite",
+                                   L"tooltipscroll", L"keyyyyyyyy" }) {
+            const auto marker = ctx.gameDir + L"\\config\\bandit-off-" + id;
+            if (GetFileAttributesW(marker.c_str()) != INVALID_FILE_ATTRIBUTES) {
+                disabled += "," + w2a(id);
+                WriteLogF(L"OneClient disabled by player: %s", id);
+            }
+        }
+        vmOptions.push_back(disabled);
         // Pass individual locked JARs. Never scan the staging directory from older builds.
         const std::wstring downloads = ctx.exeDir + L"\\game\\oneclient\\mods\\";
         for (const wchar_t* name : {

@@ -3,15 +3,16 @@ package banditvault.oneclient;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
-import java.util.StringJoiner;
 import net.fabricmc.loader.api.FabricLoader;
 
-public final class PerformanceDisplay {
+public final class PerformanceDisplay implements ModPanel.Painter {
     private static PerformanceDisplay display;
     private static boolean disabled;
 
     private final MethodHandle minecraft, font, drawText, fps;
-    private final String activeMods;
+    private final MethodHandle rectangle;
+    private final ModPanel panel;
+    private Object menuFont;
     private int lastFps = -1;
     private String label = "";
 
@@ -26,18 +27,29 @@ public final class PerformanceDisplay {
                 MethodType.methodType(int.class, String.class, float.class, float.class, int.class));
         fps = lookup.findStatic(client, "m_10005242", MethodType.methodType(int.class));
 
-        var names = new StringJoiner("  /  ");
-        for (String id : new String[] {"sarcio", "starlight", "asynclogger", "exploint"}) {
-            FabricLoader.getInstance().getModContainer(id).ifPresent(mod -> names.add(mod.getMetadata().getName()));
-        }
-        activeMods = names.toString();
+        rectangle = lookup.findStatic(Class.forName("net.minecraft.unmapped.C_29058632"), "m_57734177",
+                MethodType.methodType(void.class, int.class, int.class, int.class, int.class, int.class));
+        var loader = FabricLoader.getInstance();
+        panel = new ModPanel(loader.getGameDir().resolve("config"), loader::isModLoaded);
     }
 
-    public static void draw(boolean menu) {
+    public void box(int top, int bottom, int color) throws Throwable {
+        rectangle.invokeExact(4, top, 166, bottom, color);
+    }
+
+    public void text(String label, int x, int y, int color) throws Throwable {
+        drawText.invoke(menuFont, label, (float) x, (float) y, color);
+    }
+
+    public static boolean click(int x, int y, int button) {
+        return !disabled && display != null && display.panel.click(x, y, button);
+    }
+
+    public static void draw(boolean menu, int x, int y) {
         if (disabled) return;
         try {
             if (display == null) display = new PerformanceDisplay();
-            display.render(menu);
+            display.render(menu, x, y);
         } catch (Throwable failure) {
             if (failure instanceof Error error && !(error instanceof LinkageError)) throw error;
             disabled = true;
@@ -45,19 +57,19 @@ public final class PerformanceDisplay {
         }
     }
 
-    private void render(boolean menu) throws Throwable {
+    private void render(boolean menu, int x, int y) throws Throwable {
         Object renderer = font.invoke(minecraft.invoke());
         if (renderer == null) return;
+        if (menu) {
+            menuFont = renderer;
+            panel.draw(this, x, y);
+            return;
+        }
         int current = (int) fps.invokeExact();
         if (current != lastFps) {
             lastFps = current;
             label = current + " FPS";
         }
-        if (menu) {
-            drawText.invoke(renderer, "OneClient  /  Xbox", 6f, 6f, 0x75F0AB);
-            drawText.invoke(renderer, activeMods, 6f, 17f, 0xFFFFFF);
-        } else {
-            drawText.invoke(renderer, label, 5f, 5f, 0xFFFFFF);
-        }
+        drawText.invoke(renderer, label, 5f, 5f, 0xFFFFFF);
     }
 }

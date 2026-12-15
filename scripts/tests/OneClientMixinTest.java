@@ -79,6 +79,8 @@ public class OneClientMixinTest extends SoundSourcesMixin {
             verifyLayers(jar, "C_80745364", 2);
             testLayers(args.length > 1);
             method(jar, "C_95462098", "m_93956703(IIF)V");
+            method(jar, "C_95462098", "m_23755539(III)V");
+            method(jar, "C_29058632", "m_57734177(IIIII)V");
             method(jar, "C_97866173", "m_94668477(F)V");
             var playing = method(jar, "C_03111506$C_56854011", "playing(Ljava/lang/String;)Z");
             int lookups = 0;
