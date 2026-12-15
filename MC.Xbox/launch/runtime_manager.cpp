@@ -1390,14 +1390,19 @@ bool PrepareOriginalOneClient(const std::wstring& packageDir, const std::wstring
     const auto pending = config + L"bandit-original-pending";
     const auto choice = config + L"bandit-original-mode";
     std::wstring mode;
-    if (GetFileAttributesW(pending.c_str()) != INVALID_FILE_ATTRIBUTES) {
-        WriteLog(L"Original OneClient startup interrupted. Restoring Base.");
+    // 1.0.0.19 could acknowledge a black menu. Require a fresh opt-in from
+    // the compatibility panel even if that build cleared its pending marker.
+    const bool interrupted = GetFileAttributesW(pending.c_str()) != INVALID_FILE_ATTRIBUTES;
+    const bool selected = ReadTextFile(choice, mode);
+    if (interrupted || !selected || TrimWhitespace(mode) == L"ORIGINAL") {
+        WriteLog(interrupted ? L"Original OneClient startup interrupted. Restoring Base."
+                             : L"OneClient first launch after SDL update. Starting Base.");
         if (WriteTextFile(config + L"bandit-render-mode", L"BASE") && WriteTextFile(choice, L"BASE")) {
             DeleteFileW(pending.c_str());
         }
         return false;
     }
-    if (ReadTextFile(choice, mode) && TrimWhitespace(mode) != L"ORIGINAL") return false;
+    if (TrimWhitespace(mode) != L"ORIGINAL_V2") return false;
     if (!WriteTextFile(pending, L"starting")) return false;
 
     std::ifstream input(packageDir + L"\\runtime\\oneclient-original.tsv", std::ios::binary);

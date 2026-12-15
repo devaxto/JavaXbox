@@ -4,13 +4,13 @@ Bandit Launcher include il profilo **OneClient 1.8.9 Ornithe**. Non è un launch
 
 ## Profilo Original sperimentale
 
-Al primo avvio Bandit prova **Original** con 69 JAR del [pacchetto ufficiale](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip). PolyPlus gestisce il menu principale, OneConfig le impostazioni e PolyCompose la grafica dell’interfaccia. In gioco premi **freccia su** sul controller o **Maiusc destro** sulla tastiera per aprire OneConfig con il tasto predefinito. Il pannello Bandit resta nascosto.
+Dopo l’aggiornamento dalla modalità Original della 1.0.0.19 e sulle nuove installazioni Bandit parte in **Base**. Seleziona **OneClient [+] → Client / Render → Original** e riavvia Bandit per usare 69 JAR del [pacchetto ufficiale](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip). PolyPlus gestisce il menu principale, OneConfig le impostazioni e PolyCompose la grafica dell’interfaccia. In gioco premi **freccia su** sul controller o **Maiusc destro** sulla tastiera per aprire OneConfig con il tasto predefinito. Il pannello Bandit resta nascosto.
 
 Il launcher verifica i file di `runtime/oneclient-original.tsv` prima di passare i percorsi a Fabric. La lista è generata dal lockfile escludendo gli 11 ID in `originalExclusions`. Il profilo carica i JAR completi di Argentum, Argentum Extras, Cera e Polydium. Il numero di mod in Fabric comprende anche le librerie annidate.
 
 ### Recupero
 
-Bandit scrive `config/bandit-original-pending` nel profilo e lo cancella dopo 30 fotogrammi del menu o del mondo. Se l’avvio si interrompe prima, alla prossima pressione di Play torna a **Base**. Se il problema si presenta più tardi, scrivi `BASE` nei file `config/bandit-original-mode` e `config/bandit-render-mode` tramite Remote Files. Per riprovare, seleziona **OneClient [+] → Client / Render → Original** nel menu di compatibilità e riavvia Bandit.
+Bandit scrive il file di recupero `config/bandit-original-pending` nel profilo e lo cancella dopo 30 fotogrammi dell’HUD in gioco. Se chiudi Bandit prima di entrare in un mondo o server, anche se il menu era visibile, al prossimo Play riparte in **Base**. Se il problema si presenta più tardi, scrivi `BASE` nei file `config/bandit-original-mode` e `config/bandit-render-mode` tramite Remote Files. In Original il launcher usa i framebuffer se supportati dalla GPU senza modificare il valore salvato in `options.txt`.
 
 ## Versioni bloccate
 

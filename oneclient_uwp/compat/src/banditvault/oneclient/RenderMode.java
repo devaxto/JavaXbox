@@ -28,6 +28,6 @@ enum RenderMode {
     void save(Path config) throws IOException {
         Files.createDirectories(config);
         Files.writeString(config.resolve("bandit-render-mode"), this == ORIGINAL ? "BASE" : name());
-        Files.writeString(config.resolve("bandit-original-mode"), this == ORIGINAL ? "ORIGINAL" : "BASE");
+        Files.writeString(config.resolve("bandit-original-mode"), this == ORIGINAL ? "ORIGINAL_V2" : "BASE");
     }
 }

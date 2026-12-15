@@ -12,7 +12,7 @@ abstract class HudMixin {
     @Inject(method = "m_94668477(F)V", at = @At("TAIL"))
     private void banditHud(CallbackInfo ci) {
         if (OneClientUwp.ORIGINAL) {
-            OneClientUwp.confirmFrame();
+            OneClientUwp.confirmWorldFrame();
             return;
         }
         PerformanceDisplay.draw(false, 0, 0);

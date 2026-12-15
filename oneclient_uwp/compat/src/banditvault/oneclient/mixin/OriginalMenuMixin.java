@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class OriginalMenuMixin {
     @Inject(method = "m_93956703(IIF)V", at = @At("RETURN"))
     private void banditOriginalFrame(CallbackInfo ci) {
-        OneClientUwp.confirmFrame();
+        OneClientUwp.menuDrawn();
     }
 }

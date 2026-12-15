@@ -12,7 +12,7 @@ abstract class MenuMixin {
     @Inject(method = "m_93956703(IIF)V", at = @At("TAIL"))
     private void banditMenu(int x, int y, float delta, CallbackInfo ci) {
         if (OneClientUwp.ORIGINAL) {
-            OneClientUwp.confirmFrame();
+            OneClientUwp.menuDrawn();
             return;
         }
         PerformanceDisplay.draw(true, x, y);

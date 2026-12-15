@@ -1886,6 +1886,7 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
             ++seconds;
             if (!firstFrameSent && ShimPresentedFrames() > presentedFramesAtLaunch) {
                 firstFrameSent = true;
+                WriteLogF(L"First successful buffer swap after %u seconds", seconds);
                 telemetry::SendFirstFrame();
             }
             if ((seconds % 5) != 0) continue;

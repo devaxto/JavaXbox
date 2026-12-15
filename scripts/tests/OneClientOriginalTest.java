@@ -16,12 +16,29 @@ public class OneClientOriginalTest {
                 "org.lwjgl.opengl.GL11", "org.lwjgl.sdl.SDLVideo"}) {
             Class.forName(name, false, loader).getDeclaredMethods();
         }
+        assertHandler(loader, "pl.tomgirl.pylon.window.DisplaySdl", "banditKeepNativeAllocator");
+        assertHandler(loader, "net.minecraft.unmapped.C_16155876", "banditOriginalFramebuffer");
         assertHandler(loader, "net.minecraft.unmapped.C_95462098", "polyplus$replaceMainMenu");
         for (String screen : new String[]{"PolyPlusMainMenuScreen", "PolyPlusLobbyScreen"}) {
             assertHandler(loader, "org.polyfrost.polyplus.client.gui." + screen, "banditOriginalFrame");
         }
         if (!Class.forName("org.lwjgl.opengl.Display", false, loader).getDeclaredField("SDL")
                 .getType().getName().equals("pl.tomgirl.pylon.window.DisplaySdl")) throw new AssertionError("Wrong Display");
+        var pending = FabricLoader.getInstance().getGameDir().resolve("config/bandit-original-pending");
+        java.nio.file.Files.createDirectories(pending.getParent());
+        java.nio.file.Files.createFile(pending);
+        try {
+            var compat = Class.forName("banditvault.oneclient.OneClientUwp", true, loader);
+            var menu = compat.getMethod("menuDrawn");
+            var hud = compat.getMethod("confirmWorldFrame");
+            for (int i = 0; i < 120; i++) menu.invoke(null);
+            for (int i = 0; i < 29; i++) hud.invoke(null);
+            if (!java.nio.file.Files.exists(pending)) throw new AssertionError("Premature recovery confirmation");
+            hud.invoke(null);
+            if (java.nio.file.Files.exists(pending)) throw new AssertionError("In-world HUD not confirmed");
+        } finally {
+            java.nio.file.Files.deleteIfExists(pending);
+        }
         System.out.println("Original OneClient transformations passed");
     }
 

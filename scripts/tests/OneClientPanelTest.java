@@ -41,7 +41,7 @@ public class OneClientPanelTest implements ModPanel.Painter {
             if (!panel.hardware) throw new AssertionError();
             panel.click(10, 220, 0);
             test.check(panel, "Original*");
-            if (!Files.readString(config.resolve("bandit-original-mode")).equals("ORIGINAL")) throw new AssertionError();
+            if (!Files.readString(config.resolve("bandit-original-mode")).equals("ORIGINAL_V2")) throw new AssertionError();
             panel.click(10, 220, 0);
             test.check(panel, "Direct*");
             if (RenderMode.begin(config) != RenderMode.DIRECT) throw new AssertionError();
