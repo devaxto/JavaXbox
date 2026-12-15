@@ -1410,7 +1410,7 @@ bool PrepareOriginalOneClient(const std::wstring& packageDir, const std::wstring
         std::string id, hash, name;
         if (!std::getline(row, id, '\t') || !std::getline(row, hash, '\t') || !std::getline(row, name) ||
             name.find_first_of("\\/:;") != std::string::npos) return false;
-        const auto jar = runtimeRoot + L"\\game\\oneclient\\mods\\" + a2w(name);
+        const auto jar = runtimeRoot + L"\\game\\oneclient\\mods\\" + a2w(name.c_str());
         if (!FileMatchesSha1(jar, hash)) {
             WriteLogF(L"Original OneClient verification failed: %s", jar.c_str());
             return false;
