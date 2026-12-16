@@ -853,7 +853,7 @@ if ($oneClientTarget) {
     $oneClientLock = Get-Content (Join-Path $root "config/oneclient-1.8.9-ornithe.json") -Raw | ConvertFrom-Json
     $originalMods = foreach ($mod in $oneClientLock.mods) {
         if ($mod.id -notin $oneClientLock.originalExclusions) {
-            @($mod.id, $mod.sha1, (Split-Path $mod.path -Leaf)) -join [char]9
+            @($mod.id, $mod.sha1, ($mod.id -in $oneClientLock.originalCore), (Split-Path $mod.path -Leaf)) -join [char]9
         }
     }
     $originalMods | Set-Content (Join-Path $pkg "runtime/oneclient-original.tsv") -Encoding ascii

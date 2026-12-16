@@ -1497,8 +1497,7 @@ void InjectIntoWindowsKeyboard(JNIEnv* env) {
     }
 }
 
-void InjectIntoWindowsMouse(JNIEnv* env) {
-    jobject mouse = GetWindowsMouse(env);
+void InjectIntoWindowsMouse(JNIEnv* env, jobject mouse) {
     if (!mouse) {
         static bool logged;
         if (!logged) {
@@ -1511,14 +1510,6 @@ void InjectIntoWindowsMouse(JNIEnv* env) {
     jclass mouseClass = env->GetObjectClass(mouse);
     // WindowsMouse.handle* take milliseconds; they multiply by 1e6 internally.
     const jlong millis = MouseEventMillis();
-
-    jmethodID isGrabbed = env->GetMethodID(mouseClass, "isGrabbed", "()Z");
-    if (isGrabbed) {
-        g_mouseGrabbed = env->CallBooleanMethod(mouse, isGrabbed) == JNI_TRUE;
-        if (env->ExceptionCheck()) env->ExceptionClear();
-    } else {
-        env->ExceptionClear();
-    }
 
     jmethodID moved = env->GetMethodID(mouseClass, "handleMouseMoved", "(IIJ)V");
     jmethodID setPosition = env->GetMethodID(mouseClass, "setPosition", "(II)V");
@@ -1762,7 +1753,9 @@ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_WindowsDisplay_nUpdate(JNIEnv* env,
     EnsureDisplayFocused(env);
     // Grab state must be current BEFORE gamepad mapping, or pause-menu frames still
     // treat input as in-game and latch WASD/Enter over "Back to Game".
-    if (jobject mouse = GetWindowsMouse(env)) {
+    // Reuse the local reference and grab state for injection within this JNI frame.
+    jobject mouse = GetWindowsMouse(env);
+    if (mouse) {
         jclass mouseClass = env->GetObjectClass(mouse);
         jmethodID isGrabbed = env->GetMethodID(mouseClass, "isGrabbed", "()Z");
         if (isGrabbed) {
@@ -1787,7 +1780,7 @@ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_WindowsDisplay_nUpdate(JNIEnv* env,
     // UWP composition needs the dispatcher pumped; GLFW does this in glfwPollEvents.
     PumpCoreDispatcher();
     PollMouseInput();
-    InjectIntoWindowsMouse(env);
+    InjectIntoWindowsMouse(env, mouse);
     InjectIntoWindowsKeyboard(env);
 }
 

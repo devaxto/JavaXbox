@@ -24,9 +24,6 @@
   },
   "breaks": {
     "windows-priority-boost": "*",
-    "spark": "*",
-    "polyblur": "*",
-    "blur": "*",
-    "screencapper": "*"
+    "soundfix": "*"
   }
 }

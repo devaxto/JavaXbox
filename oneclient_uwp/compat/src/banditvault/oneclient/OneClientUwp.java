@@ -10,7 +10,17 @@ public final class OneClientUwp implements ClientModInitializer {
     private static int frames;
     private static boolean menuLogged;
 
+    public static void stage(String label) {
+        if (!ORIGINAL || frames >= 30) return;
+        try {
+            Files.writeString(FabricLoader.getInstance().getGameDir().resolve("config/bandit-original-stage"), label);
+        } catch (IOException e) {
+            System.err.println("[Bandit] Cannot save launch step: " + e);
+        }
+    }
+
     @Override public void onInitializeClient() {
+        stage("Client mods");
         System.out.println(ORIGINAL ? "[Bandit] Original OneClient: Pylon / SDL3 / PolyPlus"
                 : "[Bandit] Compatibility mode: LWJGL2 CoreWindow");
     }
@@ -18,6 +28,7 @@ public final class OneClientUwp implements ClientModInitializer {
     public static void menuDrawn() {
         if (menuLogged) return;
         menuLogged = true;
+        stage("Menu");
         System.out.println("[Bandit] OneClient menu draw reached, awaiting in-world HUD");
     }
 
@@ -27,6 +38,7 @@ public final class OneClientUwp implements ClientModInitializer {
         try {
             var config = FabricLoader.getInstance().getGameDir().resolve("config");
             Files.deleteIfExists(config.resolve("bandit-original-pending"));
+            Files.deleteIfExists(config.resolve("bandit-original-stage"));
             System.out.println("[Bandit] OneClient in-world HUD rendered 30 frames");
         } catch (IOException e) {
             System.err.println("[Bandit] Failed to confirm original startup: " + e);

@@ -395,18 +395,25 @@
       "size": 80151
     }
   ],
+  "originalCore": [
+    "osl",
+    "fabric-language-kotlin",
+    "pylon",
+    "oneconfig",
+    "polycompose",
+    "polyplus",
+    "polydium",
+    "argentum",
+    "argentum-extras",
+    "cera",
+    "evergreenhud",
+    "polyzoom",
+    "polysprint",
+    "polycrosshair"
+  ],
   "originalExclusions": [
-    "crashpatch",
     "windows-priority-boost",
-    "spark",
-    "polyblur",
-    "blur",
-    "screencapper",
-    "soundfix",
-    "soundtweaks",
-    "gla",
-    "slipstream",
-    "forgecompat"
+    "soundfix"
   ],
   "xboxMods": [
     "osl",

@@ -437,6 +437,7 @@ static EGLSurface g_eglSurface = EGL_NO_SURFACE;
 static EGLContext g_eglContext = EGL_NO_CONTEXT;
 static EGLConfig  g_eglConfig = nullptr;
 static DWORD g_eglContextThreadId = 0;
+static double g_oneClientDrawableScale = 0.0;
 static HMODULE g_libEGL = NULL;
 static HMODULE g_opengl32 = NULL;
 static HMODULE g_libGLESv2 = NULL;
@@ -2143,7 +2144,11 @@ static void RefreshWindowMetrics(bool fireCallbacks) {
 
     double scaleX = 1.0;
     double scaleY = 1.0;
-    GetDisplayScale(scaleX, scaleY);
+    if (g_oneClientDrawableScale > 0) {
+        scaleX = scaleY = g_oneClientDrawableScale;
+    } else {
+        GetDisplayScale(scaleX, scaleY);
+    }
 
     const int newWindowWidth = bounds.Width > 0 ? (int)(bounds.Width + 0.5f) : g_window_width;
     const int newWindowHeight = bounds.Height > 0 ? (int)(bounds.Height + 0.5f) : g_window_height;
@@ -2386,6 +2391,27 @@ static bool CreateEglContext() {
     if (!wglb::Load(WglLoadDll, WglLogLine)) return false;
     if (!wglb::CreateContext(reinterpret_cast<HWND>(g_coreWindow.Get()))) return false;
     g_opengl32 = wglb::OpenGL32();
+    if (EnvFlagEnabled(L"MC_ONECLIENT_SDL")) {
+        // WGL already bound this context. Sample Mesa's initial viewport before
+        // SDL reports pixel dimensions to Pylon, as in the LWJGL2 path.
+        g_eglContextThreadId = GetCurrentThreadId();
+        using GetInteger = void (APIENTRY*)(unsigned int, int*);
+        auto getInteger = reinterpret_cast<GetInteger>(wglb::GetProc("glGetIntegerv"));
+        int viewport[4] = {};
+        if (getInteger) getInteger(0x0BA2, viewport);
+        Rect bounds = {};
+        if (viewport[2] >= 320 && viewport[3] >= 240 && SUCCEEDED(g_coreWindow->get_Bounds(&bounds)) &&
+            bounds.Width > 0 && bounds.Height > 0) {
+            const double scale = viewport[2] / static_cast<double>(bounds.Width);
+            const double delta = bounds.Height * scale - viewport[3];
+            if (scale >= 0.5 && scale <= 8 && delta > -1 && delta < 1) {
+                g_oneClientDrawableScale = scale;
+                RefreshWindowMetrics(false);
+            }
+        }
+        ShimLog("Pylon initial viewport %dx%d, pixels %dx%d", viewport[2], viewport[3],
+            g_framebuffer_width, g_framebuffer_height);
+    }
     ShimLog("WGL backend ready (mesa 26.1.3 d3d12), creatorTid=%lu", GetCurrentThreadId());
     return true;
 }
@@ -3489,6 +3515,7 @@ extern "C" __declspec(dllexport) void glfwTerminate(void) {
         p_eglMakeCurrent(g_eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     }
     g_eglContextThreadId = 0;
+    g_oneClientDrawableScale = 0.0;
     if (p_eglDestroyContext && g_eglDisplay != EGL_NO_DISPLAY && g_eglContext != EGL_NO_CONTEXT) {
         p_eglDestroyContext(g_eglDisplay, g_eglContext);
     }

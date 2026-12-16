@@ -135,22 +135,26 @@ try {
         }
     } finally { Pop-Location }
 
-    $original = Join-Path $testDir "original"
-    Ensure-Dir $original
-    $originalMods = @($compatJar)
-    foreach ($artifact in $lock.mods) {
-        if ($artifact.id -notin $lock.originalExclusions) { $originalMods += Join-Path $DependencyDir $artifact.path }
-    }
     $originalCp = @($renderCp | Where-Object { (Split-Path $_ -Leaf) -notin @("lwjgl.jar", "lwjgl_util.jar") })
     & $javac -proc:none -cp $javaClassPath -d $tests (Join-Path $PSScriptRoot "OneClientOriginalTest.java")
     if ($LASTEXITCODE -ne 0) { throw "Original OneClient test compilation failed." }
-    Push-Location $original
-    try {
-        & $java "-Dfabric.gameJarPath=$probeJar" "-Dfabric.addMods=$($originalMods -join [IO.Path]::PathSeparator)" `
-            "-Dbandit.oneclient.original=true" "-Dfabric.fixPackageAccess=true" `
-            -cp ($originalCp -join [IO.Path]::PathSeparator) OneClientOriginalTest
-        if ($LASTEXITCODE -ne 0) { throw "Original OneClient transformations failed." }
-    } finally { Pop-Location }
+    foreach ($profile in @("Original","Pack")) {
+        $original = Join-Path $testDir $profile
+        Ensure-Dir $original
+        $selection = @($lock.mods | Where-Object {
+            $_.id -notin $lock.originalExclusions -and ($profile -eq "Pack" -or $_.id -in $lock.originalCore)
+        })
+        $originalMods = @($compatJar) + @($selection | ForEach-Object { Join-Path $DependencyDir $_.path })
+        $ids = @($selection.id)
+        Write-Host "Testing $profile with $($ids.Count) locked JARs"
+        Push-Location $original
+        try {
+            & $java "-Dfabric.gameJarPath=$probeJar" "-Dfabric.addMods=$($originalMods -join [IO.Path]::PathSeparator)" `
+                "-Dbandit.oneclient.original=true" "-Dfabric.fixPackageAccess=true" `
+                -cp ($originalCp -join [IO.Path]::PathSeparator) OneClientOriginalTest @ids
+            if ($LASTEXITCODE -ne 0) { throw "$profile OneClient transformations failed." }
+        } finally { Pop-Location }
+    }
 } finally {
     Remove-Item -LiteralPath $testDir -Recurse -Force
 }

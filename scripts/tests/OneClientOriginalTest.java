@@ -5,6 +5,9 @@ import net.fabricmc.loader.impl.launch.knot.Knot;
 public class OneClientOriginalTest {
     public static void main(String[] args) throws Exception {
         var loader = new Knot(EnvType.CLIENT).init(new String[]{});
+        for (String id : args) {
+            if (!FabricLoader.getInstance().isModLoaded(id)) throw new AssertionError("Missing locked mod " + id);
+        }
         for (String id : new String[]{"oneconfig", "polycompose", "polyplus", "pylon", "argentum", "polydium",
                 "polyzoom", "polysprint", "evergreenhud", "polycrosshair"}) {
             if (!FabricLoader.getInstance().isModLoaded(id)) throw new AssertionError("Missing " + id);
@@ -32,10 +35,12 @@ public class OneClientOriginalTest {
             var menu = compat.getMethod("menuDrawn");
             var hud = compat.getMethod("confirmWorldFrame");
             for (int i = 0; i < 120; i++) menu.invoke(null);
+            var stage = pending.resolveSibling("bandit-original-stage");
+            if (!java.nio.file.Files.readString(stage).equals("Menu")) throw new AssertionError("No menu step");
             for (int i = 0; i < 29; i++) hud.invoke(null);
             if (!java.nio.file.Files.exists(pending)) throw new AssertionError("Premature recovery confirmation");
             hud.invoke(null);
-            if (java.nio.file.Files.exists(pending)) throw new AssertionError("In-world HUD not confirmed");
+            if (java.nio.file.Files.exists(stage) || java.nio.file.Files.exists(pending)) throw new AssertionError("In-world HUD not confirmed");
         } finally {
             java.nio.file.Files.deleteIfExists(pending);
         }

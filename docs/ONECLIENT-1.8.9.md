@@ -2,13 +2,18 @@
 
 Bandit Launcher include il profilo **OneClient 1.8.9 Ornithe**. Non è un launcher separato: usa lo stesso host UWP, lo stesso login Microsoft, lo stesso controllo del possesso di Minecraft Java e gli stessi download in `LocalState`.
 
-## Profilo Original sperimentale
+## Profili OneClient sperimentali
 
-Dopo l’aggiornamento dalla modalità Original della 1.0.0.19 e sulle nuove installazioni Bandit parte in **Base**. Seleziona **OneClient [+] → Client / Render → Original** e riavvia Bandit per usare 69 JAR del [pacchetto ufficiale](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip). PolyPlus gestisce il menu principale, OneConfig le impostazioni e PolyCompose la grafica dell’interfaccia. In gioco premi **freccia su** sul controller o **Maiusc destro** sulla tastiera per aprire OneConfig con il tasto predefinito. Il pannello Bandit resta nascosto.
+Dopo un avvio interrotto o un aggiornamento dal vecchio Original, Bandit riparte in **Base**. Apri **OneClient [+] → Client / Render**, scegli la modalità, chiudi completamente Bandit e riaprilo.
 
-Il launcher verifica i file di `runtime/oneclient-original.tsv` prima di passare i percorsi a Fabric. La lista è generata dal lockfile escludendo gli 11 ID in `originalExclusions`. Il profilo carica i JAR completi di Argentum, Argentum Extras, Cera e Polydium. Il numero di mod in Fabric comprende anche le librerie annidate.
+- **Original** carica 14 JAR del [pacchetto ufficiale](https://data-v2.polyfrost.org/oneclient/bundles/generated/oneclient-1.8.9-ornithe-multimc.zip). Include PolyPlus, OneConfig, PolyCompose, Pylon, Argentum, Argentum Extras, Cera, Polydium, EvergreenHUD, PolyZoom, PolySprint, PolyCrosshair, OSL e Kotlin.
+- **Pack** carica 78 degli 80 JAR. Sono esclusi Windows Priority Boost e SoundFix perché il launcher disattiva JNA desktop e OpenAL desktop. Il caricamento dei JAR non garantisce la disponibilità delle funzioni native su Xbox.
+
+Il launcher verifica i file di `runtime/oneclient-original.tsv` prima di passare i percorsi a Fabric. Il lockfile specifica la selezione ridotta in originalCore e le esclusioni in originalExclusions. In gioco premi **freccia su** sul controller o **Maiusc destro** sulla tastiera per aprire OneConfig. Il pannello Bandit resta nascosto.
 
 ### Recupero
+
+Dopo un blocco chiudi Bandit con Menu → Esci e premi Play al riavvio. La riga **Last step** sotto il pannello chiuso indica l’ultima fase raggiunta durante il tentativo precedente. La dicitura Menu indica che il codice ha disegnato il menu, senza garantire che fosse visibile sulla TV.
 
 Bandit scrive il file di recupero `config/bandit-original-pending` nel profilo e lo cancella dopo 30 fotogrammi dell’HUD in gioco. Se chiudi Bandit prima di entrare in un mondo o server, anche se il menu era visibile, al prossimo Play riparte in **Base**. Se il problema si presenta più tardi, scrivi `BASE` nei file `config/bandit-original-mode` e `config/bandit-render-mode` tramite Remote Files. In Original il launcher usa i framebuffer se supportati dalla GPU senza modificare il valore salvato in `options.txt`.
 
@@ -44,11 +49,11 @@ Per l'APPX, Bandit riutilizza il Java corrente se è già 25. Altrimenti include
 
 ## Percorso grafico e input
 
-Original usa il Display LWJGL3 di Pylon, il driver SDL3 di Bandit e la finestra CoreWindow tramite GLFW e Mesa. Le DLL x64 di LWJGL, OpenGL e STB vengono estratte dai JAR verificati in una directory separata. Il driver SDL è quello incluso nell’APPX. Le modalità Base, Direct e HUD mantengono LWJGL2 con `lwjgl-windows-amd64.dll`. Entrambi i percorsi elaborano skin, texture a strati e stendardi senza enumerare i monitor Win32.
+Original e Pack usano il Display LWJGL3 di Pylon, il driver SDL3 di Bandit e la finestra CoreWindow tramite GLFW e Mesa. Le DLL x64 di LWJGL, OpenGL e STB vengono estratte dai JAR verificati in una directory separata. Il driver SDL è quello incluso nell’APPX. Le modalità Base, Direct e HUD mantengono LWJGL2 con `lwjgl-windows-amd64.dll`. Entrambi i percorsi elaborano skin, texture a strati e stendardi senza enumerare i monitor Win32.
 
 ## Controlli Xbox (1.8.9)
 
-Original usa il driver SDL di Bandit. Le modalità di compatibilità usano lo shim LWJGL2. La freccia su apre OneConfig solo in Original.
+Original e Pack usano il driver SDL di Bandit. Le modalità di compatibilità usano lo shim LWJGL2. La freccia su apre OneConfig in Original e Pack.
 
 | Input | In gioco (mouse grabbed) | Nei menu |
 | --- | --- | --- |
@@ -68,7 +73,7 @@ Le impostazioni `config/bandit-controller.properties` del layer Fabric 1.16.5–
 
 ## Prestazioni e pannello delle modalità di compatibilità
 
-Al primo avvio del nuovo profilo video, Bandit salva le impostazioni esistenti in `options.txt.before-oneclient-video-v1` e imposta 3 chunk, grafica veloce, particelle minime, VBO attivi, rendering diretto, FPS illimitati e VSync disattivato. Disattiva nuvole, ombre delle entità, illuminazione uniforme e mipmap. Le modifiche successive nelle opzioni video vengono conservate.
+Bandit salva le impostazioni esistenti in options.txt.before-oneclient-video-v2 e imposta 8 chunk una sola volta. Se il profilo video precedente è presente, conserva le altre preferenze. I nuovi profili usano grafica veloce, particelle minime, VBO, FPS illimitati e VSync disattivato.
 
 Nel menu principale seleziona **OneClient [+]** in alto a sinistra con A. Il contatore include le due librerie e mostra le mod effettivamente rilevate da Fabric. Le ultime cinque righe sono modificabili. L’asterisco segnala modifiche che richiedono il riavvio di Bandit. Per confrontare le prestazioni su un server affollato, disattiva 3D Skin Layers, Wavey Capes e ItemPhysic Lite e misura nello stesso punto. Per ripristinarle seleziona di nuovo le stesse righe e riavvia.
 
@@ -107,14 +112,15 @@ Gli altri profili restano invariati.
 | SDL3 desktop nel JAR Pylon | Non caricato | Bandit imposta `org.lwjgl.sdl.libname` sul driver UWP. |
 | WindowsPriorityBoost 1.0.0 | Esclusa | Priorità processo desktop / JNA 5.19. Il compat mod la `breaks`. |
 | PolyPlus 2.6.8 | Original | Il menu è incluso. I servizi nativi EOS, audio e voce restano da verificare su UWP. |
-| Spark | Esclusa | Profiler nativo Windows. |
-| PolyBlur / LegacyGuiBlur | Escluse | Post-shader che su Mesa/D3D12 hanno già ucciso Soar. |
-| Screencapper | Esclusa | Cattura schermo desktop / AWT. |
+| Spark | Pack | Il profiler nativo Windows non è verificato su Xbox. |
+| PolyBlur / LegacyGuiBlur | Pack | Post-shader che su Mesa/D3D12 hanno già ucciso Soar. |
+| Screencapper | Pack | Cattura schermo desktop / AWT. |
 | OpenAL desktop | Disattivato | Stesso fail-fast di Soar. L'audio resta muto su UWP. Se Paulscode ha eliminato la mappa delle sorgenti, il controllo di riproduzione restituisce falso. |
 | JNA 5 `jnidispatch` | Non usato | 1.8.9 / oshi è JNA 3.4. Il JNA 5 del package abortisce il processo. |
 | OneConfig / PolyCompose | Original | STB proviene dal JAR PolyCompose. |
 | Argentum e Polydium | Completi in Original | In compatibilità si usano sei mixin di Argentum e nove di Polydium, più altri sette in modalità HUD. |
-| Slipstream | Esclusa | Il presenter OpenGL della versione 0.2.0 è implementato solo per macOS. |
+| SoundFix | Esclusa | Richiede OpenAL. |
+| Slipstream | Pack | Il presenter OpenGL della versione 0.2.0 è implementato solo per macOS. |
 | Mixin Yarn del controller Bandit | Non usati | 1.8.9 Ornithe usa Calamus `net/minecraft/unmapped/C_*`, non Yarn. |
 
 ## Verifiche

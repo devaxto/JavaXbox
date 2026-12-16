@@ -220,7 +220,7 @@ jobs:
             $original = @($lock.mods | Where-Object { $_.id -notin $lock.originalExclusions })
             if ($rows.Count -ne $original.Count) { throw "Wrong OneClient mod count." }
             foreach ($mod in $original) {
-              $row = @($mod.id, $mod.sha1, (Split-Path $mod.path -Leaf)) -join [char]9
+              $row = @($mod.id, $mod.sha1, ($mod.id -in $lock.originalCore), (Split-Path $mod.path -Leaf)) -join [char]9
               if ($row -notin $rows -or !$downloads.Contains("game/oneclient/$($mod.path)`t$($mod.sha1)`t")) {
                 throw "Missing locked original mod $($mod.id)"
               }

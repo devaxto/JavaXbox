@@ -23,12 +23,18 @@ final class ModPanel {
     private final boolean[] off = new boolean[IDS.length];
     private final boolean[] initiallyOff = new boolean[IDS.length];
     private final String title;
+    private String previousStage;
     private boolean open, failed;
 
     ModPanel(Path config, Predicate<String> isLoaded) {
         this.config = config;
         try {
             Files.deleteIfExists(config.resolve("bandit-render-pending"));
+            Path stage = config.resolve("bandit-original-stage");
+            if (Files.isRegularFile(stage) && Files.size(stage) <= 24) {
+                String value = Files.readString(stage).trim();
+                if (value.matches("[A-Za-z0-9 ]{1,20}")) previousStage = value;
+            }
         } catch (IOException e) {
             System.err.println("[Bandit] Could not confirm render startup: " + e);
         }
@@ -57,7 +63,8 @@ final class ModPanel {
         if (x >= 4 && x < 166 && y >= RENDER_ROW && y < RENDER_ROW + 18) {
             RenderMode next = switch (selected) {
                 case BASE -> RenderMode.ORIGINAL;
-                case ORIGINAL -> RenderMode.DIRECT;
+                case ORIGINAL -> RenderMode.PACK;
+                case PACK -> RenderMode.DIRECT;
                 case DIRECT -> RenderMode.HUD;
                 case HUD -> RenderMode.BASE;
             };
@@ -115,7 +122,13 @@ final class ModPanel {
         painter.box(4, 22, inside && y >= 4 && y < 22 ? 0xff225641 : 0xee101c1a);
         painter.text(title, 10, 9, 0x75F0AB);
         painter.text(open ? "[-]" : "[+]", 141, 9, 0xffffff);
-        if (!open) return;
+        if (!open) {
+            if (previousStage != null) {
+                painter.box(22, 38, 0xee101c1a);
+                painter.text("Last step: " + previousStage, 10, 26, 0xffcf73);
+            }
+            return;
+        }
         int end = TOP + ROW * IDS.length;
         painter.box(22, end + 17, 0xf5101719);
         for (int i = 0; i < IDS.length; i++) {

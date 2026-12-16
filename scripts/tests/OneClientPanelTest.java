@@ -32,7 +32,9 @@ public class OneClientPanelTest implements ModPanel.Painter {
         var marker = config.resolve("bandit-off-legacy-skin-layers");
         var test = new OneClientPanelTest();
         try {
+            Files.writeString(config.resolve("bandit-original-stage"), "GL window");
             var panel = new ModPanel(config, id -> !id.equals("tooltipscroll"));
+            test.check(panel, "Last step: GL window");
             if (panel.click(10, 110, 0) || !panel.click(10, 10, 0)) throw new AssertionError();
             test.check(panel, "OneClient   10/11", "Missing", "ON");
             panel.click(10, 202, 0);
@@ -41,7 +43,10 @@ public class OneClientPanelTest implements ModPanel.Painter {
             if (!panel.hardware) throw new AssertionError();
             panel.click(10, 220, 0);
             test.check(panel, "Original*");
-            if (!Files.readString(config.resolve("bandit-original-mode")).equals("ORIGINAL_V2")) throw new AssertionError();
+            if (!Files.readString(config.resolve("bandit-original-mode")).equals("ORIGINAL_V3")) throw new AssertionError();
+            panel.click(10, 220, 0);
+            test.check(panel, "Pack*");
+            if (!Files.readString(config.resolve("bandit-original-mode")).equals("PACK")) throw new AssertionError();
             panel.click(10, 220, 0);
             test.check(panel, "Direct*");
             if (RenderMode.begin(config) != RenderMode.DIRECT) throw new AssertionError();
@@ -67,6 +72,7 @@ public class OneClientPanelTest implements ModPanel.Painter {
             Files.deleteIfExists(config.resolve("bandit-render-mode"));
             Files.deleteIfExists(config.resolve("bandit-render-pending"));
             Files.deleteIfExists(config.resolve("bandit-original-mode"));
+            Files.deleteIfExists(config.resolve("bandit-original-stage"));
             Files.deleteIfExists(marker);
             Files.deleteIfExists(config);
         }

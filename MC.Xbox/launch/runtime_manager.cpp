@@ -1394,7 +1394,7 @@ bool PrepareOriginalOneClient(const std::wstring& packageDir, const std::wstring
     // the compatibility panel even if that build cleared its pending marker.
     const bool interrupted = GetFileAttributesW(pending.c_str()) != INVALID_FILE_ATTRIBUTES;
     const bool selected = ReadTextFile(choice, mode);
-    if (interrupted || !selected || TrimWhitespace(mode) == L"ORIGINAL") {
+    if (interrupted || !selected || TrimWhitespace(mode) == L"ORIGINAL" || TrimWhitespace(mode) == L"ORIGINAL_V2") {
         WriteLog(interrupted ? L"Original OneClient startup interrupted. Restoring Base."
                              : L"OneClient first launch after SDL update. Starting Base.");
         if (WriteTextFile(config + L"bandit-render-mode", L"BASE") && WriteTextFile(choice, L"BASE")) {
@@ -1402,9 +1402,11 @@ bool PrepareOriginalOneClient(const std::wstring& packageDir, const std::wstring
         }
         return false;
     }
-    if (TrimWhitespace(mode) != L"ORIGINAL_V2") return false;
+    const bool pack = TrimWhitespace(mode) == L"PACK";
+    if (!pack && TrimWhitespace(mode) != L"ORIGINAL_V3") return false;
     if (!WriteTextFile(pending, L"starting")) return false;
 
+    WriteTextFile(config + L"bandit-original-stage", L"Natives");
     std::ifstream input(packageDir + L"\\runtime\\oneclient-original.tsv", std::ios::binary);
     std::vector<std::wstring> verified;
     std::wstring pylon, compose;
@@ -1412,9 +1414,11 @@ bool PrepareOriginalOneClient(const std::wstring& packageDir, const std::wstring
     while (std::getline(input, line)) {
         if (!line.empty() && line.back() == '\r') line.pop_back();
         std::istringstream row(line);
-        std::string id, hash, name;
-        if (!std::getline(row, id, '\t') || !std::getline(row, hash, '\t') || !std::getline(row, name) ||
+        std::string id, hash, core, name;
+        if (!std::getline(row, id, '\t') || !std::getline(row, hash, '\t') ||
+            !std::getline(row, core, '\t') || (core != "True" && core != "False") || !std::getline(row, name) ||
             name.find_first_of("\\/:;") != std::string::npos) return false;
+        if (!pack && core != "True") continue;
         const auto jar = runtimeRoot + L"\\game\\oneclient\\mods\\" + a2w(name.c_str());
         if (!FileMatchesSha1(jar, hash)) {
             WriteLogF(L"Original OneClient verification failed: %s", jar.c_str());
@@ -1450,6 +1454,7 @@ bool PrepareOriginalOneClient(const std::wstring& packageDir, const std::wstring
     if (!ready || !hint) return false;
     ready();
     if (!hint("SDL_VIDEO_DRIVER", "bandit", 2 /* SDL_HINT_OVERRIDE */)) return false;
+    WriteTextFile(config + L"bandit-original-stage", L"Fabric");
     mods.swap(verified);
     return true;
 }

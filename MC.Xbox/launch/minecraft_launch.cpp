@@ -570,37 +570,40 @@ static std::string OneClientCpuName() {
 
 // Apply once per OneClient profile. Keep later edits from Video Settings.
 static void SeedOneClientVideoOptions(const std::wstring& gameDir) {
-    const auto marker = gameDir + L"\\config\\bandit-oneclient-video-v1";
+    const auto marker = gameDir + L"\\config\\bandit-oneclient-video-v2";
     if (GetFileAttributesW(marker.c_str()) != INVALID_FILE_ATTRIBUTES) return;
     const auto path = gameDir + L"\\options.txt";
     std::wstring options;
     if (GetFileAttributesW(path.c_str()) != INVALID_FILE_ATTRIBUTES) {
         if (!ReadTextFile(path, options) || options.empty() ||
-            !CopyFileW(path.c_str(), (path + L".before-oneclient-video-v1").c_str(), TRUE)) {
+            !CopyFileW(path.c_str(), (path + L".before-oneclient-video-v2").c_str(), TRUE)) {
             WriteLog(L"OneClient: could not back up video settings, keeping current options");
             return;
         }
     }
     // Vanilla 1.8.9 uses 260 for Unlimited. Render directly into the live drawable.
-    UpsertOptionsKey(options, L"renderDistance", L"3");
-    UpsertOptionsKey(options, L"fancyGraphics", L"false");
-    UpsertOptionsKey(options, L"renderClouds", L"false");
-    UpsertOptionsKey(options, L"particles", L"2");
-    UpsertOptionsKey(options, L"ao", L"0");
-    UpsertOptionsKey(options, L"entityShadows", L"false");
-    UpsertOptionsKey(options, L"mipmapLevels", L"0");
-    UpsertOptionsKey(options, L"useVbo", L"true");
-    UpsertOptionsKey(options, L"fboEnable", L"false");
-    UpsertOptionsKey(options, L"enableVsync", L"false");
-    UpsertOptionsKey(options, L"maxFps", L"260");
+    UpsertOptionsKey(options, L"renderDistance", L"8");
+    // Existing players keep their other graphics preferences.
+    if (GetFileAttributesW((gameDir + L"\\config\\bandit-oneclient-video-v1").c_str()) == INVALID_FILE_ATTRIBUTES) {
+        UpsertOptionsKey(options, L"fancyGraphics", L"false");
+        UpsertOptionsKey(options, L"renderClouds", L"false");
+        UpsertOptionsKey(options, L"particles", L"2");
+        UpsertOptionsKey(options, L"ao", L"0");
+        UpsertOptionsKey(options, L"entityShadows", L"false");
+        UpsertOptionsKey(options, L"mipmapLevels", L"0");
+        UpsertOptionsKey(options, L"useVbo", L"true");
+        UpsertOptionsKey(options, L"fboEnable", L"false");
+        UpsertOptionsKey(options, L"enableVsync", L"false");
+        UpsertOptionsKey(options, L"maxFps", L"260");
+    }
     const auto temp = path + L".oneclient.tmp";
     if (!WriteTextFile(temp, options) ||
         !MoveFileExW(temp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) ||
-        !WriteTextFile(marker, L"v1\n")) {
+        !WriteTextFile(marker, L"v2\n")) {
         WriteLog(L"OneClient: failed to apply or mark video defaults");
         return;
     }
-    WriteLog(L"OneClient: 3 chunks, fast graphics, VBO, direct rendering, unlimited FPS");
+    WriteLog(L"OneClient: 8 chunk render distance applied");
 }
 
 // Force Xbox 1.8.9 max-FPS profile at 1080p. Marker bumps re-apply when we tighten defaults.
@@ -1208,6 +1211,7 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     const bool original = oneClientLoader &&
         PrepareOriginalOneClient(packageDir, exeDir, gameDir, pylonDir, originalMods);
     SetEnvironmentVariableW(L"MC_ONECLIENT_VIEW", oneClientLoader && !original ? L"1" : nullptr);
+    SetEnvironmentVariableW(L"MC_ONECLIENT_SDL", original ? L"1" : nullptr);
     if (oneClientLoader) {
         SeedOneClientVideoOptions(gameDir);
         SetEnvironmentVariableW(L"MC_LEGACY_OPENGL_CONTEXT", L"1");

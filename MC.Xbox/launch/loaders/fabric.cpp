@@ -81,7 +81,7 @@ void FabricAddJvmOptions(const LoaderJvmContext& ctx, std::vector<std::string>& 
     if (IsOneClientTarget(ctx.minecraftVersion + L"-fabric-" + ctx.loaderVersion)) {
         if (!ctx.originalOneClientMods.empty()) {
             vmOptions.push_back("-Dbandit.oneclient.original=true");
-            vmOptions.push_back("-Dfabric.debug.disableModIds=crashpatch,windows-priority-boost,polyblur,blur,screencapper,spark");
+            vmOptions.push_back("-Dfabric.debug.disableModIds=windows-priority-boost,soundfix");
             fabricAddMods.insert(fabricAddMods.end(), ctx.originalOneClientMods.begin(), ctx.originalOneClientMods.end());
             WriteLogF(L"OneClient original: %u locked mods via Pylon", static_cast<unsigned>(ctx.originalOneClientMods.size()));
         } else {
