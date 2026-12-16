@@ -38,6 +38,7 @@ Save-VerifiedSource "https://raw.githubusercontent.com/glfw/glfw/3.4/include/GLF
 if (-not (Test-Path (Join-Path $source "CMakeLists.txt"))) {
     Expand-Archive -LiteralPath $archive -DestinationPath $work -Force
 }
+Copy-Item (Join-Path $PSScriptRoot "bandit_pad.h") (Join-Path $source "src/video/offscreen/bandit_pad.h") -Force
 Copy-Item -LiteralPath $driver -Destination (Join-Path $source "src/video/offscreen/SDL_offscreenvideo.c") -Force
 
 $cmake = (Get-Command cmake -ErrorAction Stop).Source

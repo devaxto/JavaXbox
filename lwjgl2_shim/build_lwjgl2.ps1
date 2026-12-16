@@ -60,6 +60,7 @@ $env:LIB = "$($tools.MsvcRoot)\lib\x64;" +
 $root = Split-Path $PSScriptRoot -Parent
 $sources = @(Get-ChildItem $PSScriptRoot -File -Include *.cpp, *.h, *.def, *.ps1 -Recurse | Select-Object -ExpandProperty FullName)
 $sources += (Join-Path $root "glfw_shim\wgl_backend.h")
+$sources += (Join-Path $root "oneclient_uwp/bandit_pad.h")
 $stampPath = Join-Path $OutputDir "build.stamp"
 $stamp = New-BuildStamp `
     -Values @("lwjgl2_shim_trampolines_v2", $tools.ClExe, $sdkVer, $JavaHome) `

@@ -53,20 +53,21 @@ Original e Pack usano il Display LWJGL3 di Pylon, il driver SDL3 di Bandit e la 
 
 ## Controlli Xbox (1.8.9)
 
-Original e Pack usano il driver SDL di Bandit. Le modalità di compatibilità usano lo shim LWJGL2. La freccia su apre OneConfig in Original e Pack.
+Original e Pack usano SDL e le modalità di compatibilità usano LWJGL2. Entrambi applicano la stessa curva degli stick, con zona morta radiale e movimento calcolato sul tempo trascorso. Nei menu puoi usare il cursore CoreWindow con un mouse USB o con il pad. Il posizionamento del cursore di sistema dipende dal supporto della console. La freccia su apre OneConfig in Original e Pack.
 
 | Input | In gioco (mouse grabbed) | Nei menu |
 | --- | --- | --- |
 | Stick sinistro | WASD | Cursore |
 | Stick destro | Sguardo | Cursore |
-| RT / LT | Attacco / usa | — |
+| RT / LT | Attacco / usa | Clic sinistro / destro |
 | A | Salto | Click sinistro |
 | Click analogico destro / sinistro | Sneak / sprint | — |
-| Y | Inventario | — |
+| Y | Inventario | Spostamento rapido (Maiusc + clic) |
 | B | Drop | Esc |
-| LB / RB | Hotbar | — |
+| LB / RB | Slot precedente / successivo | Scorrimento |
 | Start | Pausa | Esc |
-| View/Back | Chat | Chat |
+| View/Back | Chat | — |
+| Croce direzionale | Su apre OneConfig in Original e Pack | Movimento preciso del cursore |
 | X (menu) | — | Click destro |
 
 Le impostazioni `config/bandit-controller.properties` del layer Fabric 1.16.5–1.21.11 non si applicano a questo profilo.

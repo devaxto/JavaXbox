@@ -116,6 +116,15 @@ jobs:
           .\scripts\get-oneclient-dependencies.ps1 -Destination $cache
           .\scripts\tests\test-oneclient-remap.ps1 -DependencyDir $cache -JavaHome $env:JAVA_HOME
 
+      - name: Test OneClient controller mappings and frame timing
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP "oneclient-pad.exe"
+          clang -std=c11 -Wall -Wextra -Werror scripts/tests/oneclient_pad_test.c -o $exe
+          if ($LASTEXITCODE -ne 0) { throw "Controller test compilation failed." }
+          & $exe
+          if ($LASTEXITCODE -ne 0) { throw "Controller regression." }
+
       - name: Run existing crash parsing tests
         shell: powershell
         run: .\MC.Xbox\telemetry\tests\run-crash-tests.ps1

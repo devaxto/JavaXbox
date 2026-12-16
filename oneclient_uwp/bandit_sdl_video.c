@@ -11,6 +11,7 @@
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
+#include "bandit_pad.h"
 
 static SDL_Window *sdl_window;
 static GLFWwindow *glfw_window;
@@ -18,10 +19,9 @@ static double cursor_x, cursor_y;
 static bool relative_mouse;
 static bool closed;
 static int swap_interval;
-static unsigned char prev_gamepad_buttons[15];
-static float prev_left_trigger;
-static float prev_right_trigger;
-static bool wasd_down[4];
+static BanditPad controller;
+static unsigned pad_actions;
+static bool physical_buttons[3];
 
 static SDL_Scancode BanditScancode(int key)
 {
@@ -110,6 +110,9 @@ static void OnButton(GLFWwindow *window, int button, int action, int mods)
 {
     static const Uint8 buttons[] = { SDL_BUTTON_LEFT, SDL_BUTTON_RIGHT, SDL_BUTTON_MIDDLE, SDL_BUTTON_X1, SDL_BUTTON_X2 };
     if (button >= 0 && button < SDL_arraysize(buttons)) {
+        if (button < 3) physical_buttons[button] = action != GLFW_RELEASE;
+        if ((button == GLFW_MOUSE_BUTTON_LEFT && (pad_actions & BP_PRIMARY)) ||
+            (button == GLFW_MOUSE_BUTTON_RIGHT && (pad_actions & BP_SECONDARY))) return;
         SDL_SendMouseButton(0, sdl_window, SDL_DEFAULT_MOUSE_ID, buttons[button], action != GLFW_RELEASE);
     }
 }
@@ -181,8 +184,13 @@ static bool BanditCreateWindow(SDL_VideoDevice *device, SDL_Window *window, SDL_
     sdl_window = window;
     relative_mouse = false;
     closed = false;
+    SDL_zero(controller);
+    SDL_zeroa(physical_buttons);
+    pad_actions = 0;
+    // GLFW starts in disabled mode. The first menu may never request a
+    // relative-mode transition, so explicitly enable the native arrow.
+    glfwSetInputMode(glfw_window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
     glfwGetWindowSize(glfw_window, &window->w, &window->h);
-    glfwGetCursorPos(glfw_window, &cursor_x, &cursor_y);
     glfwSetKeyCallback(glfw_window, OnKey);
     glfwSetCharCallback(glfw_window, OnChar);
     glfwSetCursorPosCallback(glfw_window, OnCursor);
@@ -192,6 +200,7 @@ static bool BanditCreateWindow(SDL_VideoDevice *device, SDL_Window *window, SDL_
     glfwSetWindowSizeCallback(glfw_window, OnSize);
     glfwSetFramebufferSizeCallback(glfw_window, OnFramebufferSize);
     glfwSetDropCallback(glfw_window, OnDrop);
+    glfwSetCursorPos(glfw_window, window->w * 0.5, window->h * 0.5);
     OnFocus(glfw_window, glfwGetWindowAttrib(glfw_window, GLFW_FOCUSED));
     return true;
 }
@@ -218,102 +227,48 @@ static void BanditSendKey(SDL_Scancode scancode, bool down)
     SDL_SendKeyboardKey(0, SDL_DEFAULT_KEYBOARD_ID, 0, scancode, down);
 }
 
-static void BanditSetKey(SDL_Scancode scancode, bool *was_down, bool down)
-{
-    if (down == *was_down) return;
-    *was_down = down;
-    BanditSendKey(scancode, down);
-}
-
 static void BanditPumpGamepad(void)
 {
-    GLFWgamepadstate pad;
-    if (!glfwGetGamepadState(GLFW_JOYSTICK_1, &pad)) return;
-
-    const float dead = 0.35f;
-    const float lx = pad.axes[GLFW_GAMEPAD_AXIS_LEFT_X];
-    const float ly = pad.axes[GLFW_GAMEPAD_AXIS_LEFT_Y];
-    const float rx = pad.axes[GLFW_GAMEPAD_AXIS_RIGHT_X];
-    const float ry = pad.axes[GLFW_GAMEPAD_AXIS_RIGHT_Y];
-    const float lt = pad.axes[GLFW_GAMEPAD_AXIS_LEFT_TRIGGER];
-    const float rt = pad.axes[GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER];
-
-    if (relative_mouse) {
-        BanditSetKey(SDL_SCANCODE_D, &wasd_down[0], lx > dead);
-        BanditSetKey(SDL_SCANCODE_A, &wasd_down[1], lx < -dead);
-        BanditSetKey(SDL_SCANCODE_S, &wasd_down[2], ly > dead);
-        BanditSetKey(SDL_SCANCODE_W, &wasd_down[3], ly < -dead);
-        if (sdl_window && (rx * rx + ry * ry) > (dead * dead)) {
-            SDL_SendMouseMotion(0, sdl_window, SDL_DEFAULT_MOUSE_ID, true, rx * 14.0f, ry * 14.0f);
-        }
-        const bool attack = rt > 0.5f;
-        const bool use = lt > 0.5f;
-        if (attack != (prev_right_trigger > 0.5f)) {
-            SDL_SendMouseButton(0, sdl_window, SDL_DEFAULT_MOUSE_ID, SDL_BUTTON_LEFT, attack);
-        }
-        if (use != (prev_left_trigger > 0.5f)) {
-            SDL_SendMouseButton(0, sdl_window, SDL_DEFAULT_MOUSE_ID, SDL_BUTTON_RIGHT, use);
-        }
-        if (pad.buttons[GLFW_GAMEPAD_BUTTON_A] != prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_A]) {
-            BanditSendKey(SDL_SCANCODE_SPACE, pad.buttons[GLFW_GAMEPAD_BUTTON_A]);
-        }
-        if (pad.buttons[GLFW_GAMEPAD_BUTTON_RIGHT_THUMB] != prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_RIGHT_THUMB]) {
-            BanditSendKey(SDL_SCANCODE_LSHIFT, pad.buttons[GLFW_GAMEPAD_BUTTON_RIGHT_THUMB]);
-        }
-        if (pad.buttons[GLFW_GAMEPAD_BUTTON_LEFT_THUMB] != prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_LEFT_THUMB]) {
-            BanditSendKey(SDL_SCANCODE_LCTRL, pad.buttons[GLFW_GAMEPAD_BUTTON_LEFT_THUMB]);
-        }
-        if (pad.buttons[GLFW_GAMEPAD_BUTTON_Y] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_Y]) {
-            BanditSendKey(SDL_SCANCODE_E, true);
-            BanditSendKey(SDL_SCANCODE_E, false);
-        }
-        if (pad.buttons[GLFW_GAMEPAD_BUTTON_B] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_B]) {
-            BanditSendKey(SDL_SCANCODE_Q, true);
-            BanditSendKey(SDL_SCANCODE_Q, false);
-        }
-        if (pad.buttons[GLFW_GAMEPAD_BUTTON_LEFT_BUMPER] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_LEFT_BUMPER]) {
-            SDL_SendMouseWheel(0, sdl_window, SDL_DEFAULT_MOUSE_ID, 0.0f, 1.0f, SDL_MOUSEWHEEL_NORMAL);
-        }
-        if (pad.buttons[GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER]) {
-            SDL_SendMouseWheel(0, sdl_window, SDL_DEFAULT_MOUSE_ID, 0.0f, -1.0f, SDL_MOUSEWHEEL_NORMAL);
-        }
-    } else {
-        BanditSetKey(SDL_SCANCODE_D, &wasd_down[0], false);
-        BanditSetKey(SDL_SCANCODE_A, &wasd_down[1], false);
-        BanditSetKey(SDL_SCANCODE_S, &wasd_down[2], false);
-        BanditSetKey(SDL_SCANCODE_W, &wasd_down[3], false);
-        const float mx = (rx * rx + ry * ry) > (lx * lx + ly * ly) ? rx : lx;
-        const float my = (rx * rx + ry * ry) > (lx * lx + ly * ly) ? ry : ly;
-        if (sdl_window && (mx * mx + my * my) > (dead * dead)) {
-            SDL_SendMouseMotion(0, sdl_window, SDL_DEFAULT_MOUSE_ID, true, mx * 10.0f, my * 10.0f);
-        }
-        if (pad.buttons[GLFW_GAMEPAD_BUTTON_A] != prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_A]) {
-            SDL_SendMouseButton(0, sdl_window, SDL_DEFAULT_MOUSE_ID, SDL_BUTTON_LEFT, pad.buttons[GLFW_GAMEPAD_BUTTON_A]);
-        }
-        if (pad.buttons[GLFW_GAMEPAD_BUTTON_X] != prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_X]) {
-            SDL_SendMouseButton(0, sdl_window, SDL_DEFAULT_MOUSE_ID, SDL_BUTTON_RIGHT, pad.buttons[GLFW_GAMEPAD_BUTTON_X]);
-        }
-        if (pad.buttons[GLFW_GAMEPAD_BUTTON_B] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_B]) {
-            BanditSendKey(SDL_SCANCODE_ESCAPE, true);
-            BanditSendKey(SDL_SCANCODE_ESCAPE, false);
+    GLFWgamepadstate pad = {0};
+    const int connected = glfwGetGamepadState(GLFW_JOYSTICK_1, &pad);
+    if (!connected && !controller.connected) return;
+    static const unsigned mapping[15] = {
+        BP_A, BP_B, BP_X, BP_Y, BP_LB, BP_RB, BP_VIEW, BP_MENU, 0,
+        BP_LS, BP_RS, BP_UP, BP_RIGHT, BP_DOWN, BP_LEFT
+    };
+    unsigned buttons = 0;
+    for (int i = 0; i < 15; ++i) if (pad.buttons[i]) buttons |= mapping[i];
+    const BanditPadFrame f = BanditReadPad(&controller, glfwGetTime(), connected, relative_mouse,
+        sdl_window->h, buttons, pad.axes[0], pad.axes[1], pad.axes[2], pad.axes[3],
+        (pad.axes[4] + 1) * 0.5f, (pad.axes[5] + 1) * 0.5f);
+    if (f.dx || f.dy) {
+        if (relative_mouse) {
+            SDL_SendMouseMotion(0, sdl_window, SDL_DEFAULT_MOUSE_ID, true, (float)f.dx, (float)f.dy);
+        } else {
+            // The shim dispatches OnCursor and moves the system pointer together.
+            glfwSetCursorPos(glfw_window, SDL_clamp(cursor_x + f.dx, 0, sdl_window->w - 1),
+                             SDL_clamp(cursor_y + f.dy, 0, sdl_window->h - 1));
         }
     }
-
-    if (pad.buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP] != prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP]) {
-        BanditSendKey(SDL_SCANCODE_RSHIFT, pad.buttons[GLFW_GAMEPAD_BUTTON_DPAD_UP]);
+    const unsigned changed = f.actions ^ pad_actions;
+    static const struct { unsigned action; SDL_Scancode code; } keys[] = {
+        {BP_FORWARD, SDL_SCANCODE_W}, {BP_BACK, SDL_SCANCODE_S},
+        {BP_STRAFE_L, SDL_SCANCODE_A}, {BP_STRAFE_R, SDL_SCANCODE_D},
+        {BP_JUMP, SDL_SCANCODE_SPACE}, {BP_SPRINT, SDL_SCANCODE_LCTRL},
+        {BP_SNEAK, SDL_SCANCODE_LSHIFT}, {BP_INV, SDL_SCANCODE_E},
+        {BP_DROP, SDL_SCANCODE_Q}, {BP_PAUSE, SDL_SCANCODE_ESCAPE},
+        {BP_CHAT, SDL_SCANCODE_T}, {BP_CONFIG, SDL_SCANCODE_RSHIFT}
+    };
+    for (int i = 0; i < SDL_arraysize(keys); ++i) {
+        if (changed & keys[i].action) BanditSendKey(keys[i].code, (f.actions & keys[i].action) != 0);
     }
-    if (pad.buttons[GLFW_GAMEPAD_BUTTON_START] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_START]) {
-        BanditSendKey(SDL_SCANCODE_ESCAPE, true);
-        BanditSendKey(SDL_SCANCODE_ESCAPE, false);
-    }
-    if (pad.buttons[GLFW_GAMEPAD_BUTTON_BACK] && !prev_gamepad_buttons[GLFW_GAMEPAD_BUTTON_BACK]) {
-        BanditSendKey(SDL_SCANCODE_T, true);
-        BanditSendKey(SDL_SCANCODE_T, false);
-    }
-
-    SDL_memcpy(prev_gamepad_buttons, pad.buttons, sizeof(prev_gamepad_buttons));
-    prev_left_trigger = lt;
-    prev_right_trigger = rt;
+    if ((changed & BP_PRIMARY) && !physical_buttons[GLFW_MOUSE_BUTTON_LEFT])
+        SDL_SendMouseButton(0, sdl_window, SDL_DEFAULT_MOUSE_ID, SDL_BUTTON_LEFT, (f.actions & BP_PRIMARY) != 0);
+    if ((changed & BP_SECONDARY) && !physical_buttons[GLFW_MOUSE_BUTTON_RIGHT])
+        SDL_SendMouseButton(0, sdl_window, SDL_DEFAULT_MOUSE_ID, SDL_BUTTON_RIGHT, (f.actions & BP_SECONDARY) != 0);
+    if (f.scroll)
+        SDL_SendMouseWheel(0, sdl_window, SDL_DEFAULT_MOUSE_ID, 0.0f, (float)f.scroll, SDL_MOUSEWHEEL_NORMAL);
+    pad_actions = f.actions;
 }
 
 static void BanditPumpEvents(SDL_VideoDevice *device)
@@ -333,6 +288,9 @@ static bool BanditRelativeMouse(bool enabled)
     glfwSetInputMode(glfw_window, GLFW_CURSOR, enabled ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
     glfwGetCursorPos(glfw_window, &cursor_x, &cursor_y);
     relative_mouse = enabled;
+    if (!enabled && sdl_window) {
+        glfwSetCursorPos(glfw_window, sdl_window->w * 0.5, sdl_window->h * 0.5);
+    }
     return true;
 }
 

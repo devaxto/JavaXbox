@@ -27,6 +27,7 @@
 
 #include "../glfw_shim/wgl_backend.h"
 #include "mouse_support_api.h"
+#include "../oneclient_uwp/bandit_pad.h"
 
 using Microsoft::WRL::Callback;
 using Microsoft::WRL::ComPtr;
@@ -71,7 +72,7 @@ double g_drawableScale = 1.0;
 LARGE_INTEGER g_qpcFreq = {};
 LARGE_INTEGER g_qpcStart = {};
 
-bool g_mouseGrabbed = false;
+std::atomic<bool> g_mouseGrabbed{false};
 bool g_prevMouseGrabbed = false;
 bool g_prevPadEscape = false;
 bool g_coreCursorVisible = true;
@@ -112,6 +113,19 @@ EventRegistrationToken g_keyDownToken = {};
 EventRegistrationToken g_keyUpToken = {};
 EventRegistrationToken g_charToken = {};
 EventRegistrationToken g_pointerMovedToken = {};
+EventRegistrationToken g_pressToken{}, g_releaseToken{}, g_wheelToken{}, g_captureLostToken{};
+struct NativePointer {
+    Point position{};
+    bool moved = false;
+    unsigned buttons = 0, pressed = 0;
+    int wheel = 0;
+};
+NativePointer g_pointer;
+std::mutex g_pointerLock;
+std::atomic<bool> g_warpPending{false};
+Point g_warpTarget{};
+BanditPad g_pad{};
+unsigned char g_companionButtons[5] = {};
 
 using CoreWindowKeyHandler =
     ABI::Windows::Foundation::__FITypedEventHandler_2_Windows__CUI__CCore__CCoreWindow_Windows__CUI__CCore__CKeyEventArgs_t;
@@ -900,9 +914,52 @@ bool EnsureCoreWindowPointerCursor(bool visible) {
     return true;
 }
 
+void MoveNativePointer() {
+    if (!g_coreWindow || !g_dispatcher || g_mouseGrabbed || MouseCompanionActive()) return;
+    const double scale = g_viewScale > 0 ? g_viewScale : 1;
+    {
+        std::lock_guard<std::mutex> lock(g_pointerLock);
+        g_warpTarget.X = static_cast<float>(g_mouseX / scale);
+        g_warpTarget.Y = static_cast<float>(g_mouseY / scale);
+    }
+    // Keep at most one dispatcher request in flight, even at high frame rates.
+    if (g_warpPending.exchange(true)) return;
+    auto move = []() -> HRESULT {
+        Point target;
+        {
+            std::lock_guard<std::mutex> lock(g_pointerLock);
+            target = g_warpTarget;
+            g_warpPending = false;
+        }
+        if (g_mouseGrabbed || !g_coreWindow || MouseCompanionActive()) return S_OK;
+        ComPtr<ICoreWindow2> window;
+        HRESULT hr = g_coreWindow.As(&window);
+        if (SUCCEEDED(hr) && window) hr = window->put_PointerPosition(target);
+        static bool logged = false;
+        if (!logged) {
+            ShimLogF("OneClient native cursor position hr=0x%08X", static_cast<unsigned>(hr));
+            logged = true;
+        }
+        return S_OK;
+    };
+    boolean access = false;
+    if (SUCCEEDED(g_dispatcher->get_HasThreadAccess(&access)) && access) {
+        move();
+    } else {
+        ComPtr<IAsyncAction> task;
+        if (FAILED(g_dispatcher->RunAsync(CoreDispatcherPriority_Normal,
+            Callback<IDispatchedHandler>(move).Get(), task.GetAddressOf()))) g_warpPending = false;
+    }
+}
+
 void ApplyGrabCursorMode() {
+    if (g_oneClientView) {
+        std::lock_guard<std::mutex> lock(g_pointerLock);
+        g_pointer = {};
+    }
     const bool show = !g_mouseGrabbed;
     EnsureCoreWindowPointerCursor(show);
+    if (g_oneClientView && show) MoveNativePointer();
     MouseSupport_UpdateOverlay(
         static_cast<double>(g_mouseX),
         static_cast<double>(g_mouseY),
@@ -1132,7 +1189,31 @@ bool InstallInputHooks(ICoreWindow* window) {
                 if (FAILED(args->get_CurrentPoint(point.GetAddressOf())) || !point) return S_OK;
                 Point pos = {};
                 if (FAILED(point->get_Position(&pos))) return S_OK;
-                ApplyAbsolute(DipToRaw(pos.X), DipToRaw(pos.Y));
+                if (!g_oneClientView) {
+                    ApplyAbsolute(DipToRaw(pos.X), DipToRaw(pos.Y));
+                    return S_OK;
+                }
+                if (MouseCompanionActive()) return S_OK;
+                ComPtr<IPointerPointProperties> props;
+                point->get_Properties(props.GetAddressOf());
+                std::lock_guard<std::mutex> lock(g_pointerLock);
+                g_pointer.position = pos;
+                g_pointer.moved = true;
+                if (props) {
+                    unsigned bits = 0;
+                    boolean down = false;
+                    if (SUCCEEDED(props->get_IsLeftButtonPressed(&down)) && down) bits |= 1;
+                    if (SUCCEEDED(props->get_IsRightButtonPressed(&down)) && down) bits |= 2;
+                    if (SUCCEEDED(props->get_IsMiddleButtonPressed(&down)) && down) bits |= 4;
+                    if (SUCCEEDED(props->get_IsXButton1Pressed(&down)) && down) bits |= 8;
+                    if (SUCCEEDED(props->get_IsXButton2Pressed(&down)) && down) bits |= 16;
+                    g_pointer.pressed |= bits & ~g_pointer.buttons;
+                    g_pointer.buttons = bits;
+                    INT32 delta = 0;
+                    boolean horizontal = false;
+                    props->get_IsHorizontalMouseWheel(&horizontal);
+                    if (!horizontal && SUCCEEDED(props->get_MouseWheelDelta(&delta))) g_pointer.wheel += delta;
+                }
                 return S_OK;
             });
     }
@@ -1159,6 +1240,17 @@ bool InstallInputHooks(ICoreWindow* window) {
         ShimLogF("add_PointerMoved failed hr=0x%08X", static_cast<unsigned>(hr));
     }
 
+    if (g_oneClientView) {
+        window->add_PointerPressed(g_pointerMovedHandler.Get(), &g_pressToken);
+        window->add_PointerReleased(g_pointerMovedHandler.Get(), &g_releaseToken);
+        window->add_PointerWheelChanged(g_pointerMovedHandler.Get(), &g_wheelToken);
+        window->add_PointerCaptureLost(Callback<CoreWindowPointerHandler>(
+            [](ICoreWindow*, IPointerEventArgs*) -> HRESULT {
+                std::lock_guard<std::mutex> lock(g_pointerLock);
+                g_pointer = {};
+                return S_OK;
+            }).Get(), &g_captureLostToken);
+    }
     g_keyboardHooksInstalled = true;
     ShimLog("CoreWindow keyboard + pointer hooks installed");
     return true;
@@ -1197,7 +1289,7 @@ float GamepadAxisDeadzone(float value, float deadzone) {
     return value;
 }
 
-void PollGameInputMouse() {
+void PollGameInputMouse(bool absoluteMoved, bool nativeWheel) {
     if (!EnsureGameInput()) return;
 
     ComPtr<IGameInputReading> reading;
@@ -1220,10 +1312,10 @@ void PollGameInputMouse() {
     const int64_t wheel = state.wheelY - g_lastGameInputMouse.wheelY;
     g_lastGameInputMouse = state;
 
-    if (dx || dy) {
+    if (!absoluteMoved && (dx || dy)) {
         ApplyRelativeMotion(static_cast<int>(dx), static_cast<int>(dy));
     }
-    if (wheel) {
+    if (wheel && !nativeWheel) {
         g_accumWheel += static_cast<int>(wheel);
     }
 
@@ -1264,6 +1356,41 @@ void PollCompanionMouse() {
             SetButton(button, frame.buttons[i].action != 0);
         }
     }
+}
+
+void PollOneClientPad(unsigned char padButtons[5]) {
+    ComPtr<IGameInputReading> reading;
+    GameInputGamepadState state = {};
+    const bool connected = EnsureGameInput() &&
+        SUCCEEDED(g_gameInput->GetCurrentReading(GameInputKindGamepad, nullptr, reading.GetAddressOf())) &&
+        reading && reading->GetGamepadState(&state);
+    if (!connected && !g_pad.connected) return;
+    unsigned bits = 0;
+    static const struct { unsigned mask, button; } bindings[] = {
+        {GameInputGamepadA, BP_A}, {GameInputGamepadB, BP_B}, {GameInputGamepadX, BP_X}, {GameInputGamepadY, BP_Y},
+        {GameInputGamepadLeftShoulder, BP_LB}, {GameInputGamepadRightShoulder, BP_RB},
+        {GameInputGamepadLeftThumbstick, BP_LS}, {GameInputGamepadRightThumbstick, BP_RS},
+        {GameInputGamepadMenu, BP_MENU}, {GameInputGamepadView, BP_VIEW},
+        {GameInputGamepadDPadUp, BP_UP}, {GameInputGamepadDPadDown, BP_DOWN},
+        {GameInputGamepadDPadLeft, BP_LEFT}, {GameInputGamepadDPadRight, BP_RIGHT}
+    };
+    for (const auto& entry : bindings) if (static_cast<unsigned>(state.buttons) & entry.mask) bits |= entry.button;
+    const auto frame = BanditReadPad(&g_pad, JniTimeNanos() * 1e-9, connected, g_mouseGrabbed.load(),
+        g_height, bits, state.leftThumbstickX, -state.leftThumbstickY, state.rightThumbstickX,
+        -state.rightThumbstickY, state.leftTrigger, state.rightTrigger);
+    if (frame.dx || frame.dy) {
+        ApplyRelativeMotion(frame.dx, frame.dy);
+        if (!g_mouseGrabbed) MoveNativePointer();
+    }
+    static const struct { unsigned action; int vk, scan; } keys[] = {
+        {BP_FORWARD,'W',0x11}, {BP_BACK,'S',0x1f}, {BP_STRAFE_L,'A',0x1e}, {BP_STRAFE_R,'D',0x20},
+        {BP_JUMP,0x20,0x39}, {BP_SPRINT,0x11,0x1d}, {BP_SNEAK,0x10,0x2a},
+        {BP_INV,'E',0x12}, {BP_DROP,'Q',0x10}, {BP_PAUSE,0x1b,0x01}, {BP_CHAT,'T',0x14}
+    };
+    for (const auto& key : keys) SetPadVirtualKey(key.vk, key.scan, false, (frame.actions & key.action) != 0);
+    padButtons[0] = (frame.actions & BP_PRIMARY) != 0;
+    padButtons[1] = (frame.actions & BP_SECONDARY) != 0;
+    g_accumWheel += frame.scroll * 120;
 }
 
 // Map Xbox GameInput gamepad to LWJGL mouse so Soar's GuiScreen can be used
@@ -1366,19 +1493,33 @@ void PollMouseInput() {
 
     unsigned char pointerButtons[5] = {};
     if (MouseCompanionActive()) {
-        // Companion frames are incremental; keep prior button state.
-        std::memcpy(pointerButtons, g_buttons, sizeof(pointerButtons));
-        std::memcpy(g_buttons, pointerButtons, sizeof(pointerButtons));
+        // A held controller button must never latch in the companion state.
+        std::memcpy(g_buttons, g_companionButtons, sizeof(g_buttons));
         PollCompanionMouse();
+        std::memcpy(g_companionButtons, g_buttons, sizeof(g_buttons));
         std::memcpy(pointerButtons, g_buttons, sizeof(pointerButtons));
     } else {
+        std::memset(g_companionButtons, 0, sizeof(g_companionButtons));
+        NativePointer native;
+        if (g_oneClientView && !g_mouseGrabbed) {
+            std::lock_guard<std::mutex> lock(g_pointerLock);
+            native = g_pointer;
+            g_pointer.moved = false;
+            g_pointer.pressed = 0;
+            g_pointer.wheel = 0;
+        }
+        // Do not add GameInput deltas on top of a CoreWindow absolute move.
+        if (native.moved) ApplyAbsolute(DipToRaw(native.position.X), DipToRaw(native.position.Y));
+        g_accumWheel += native.wheel;
         std::memset(g_buttons, 0, sizeof(g_buttons));
-        PollGameInputMouse();
-        std::memcpy(pointerButtons, g_buttons, sizeof(pointerButtons));
+        PollGameInputMouse(native.moved, native.wheel != 0);
+        for (int i = 0; i < 5; ++i)
+            pointerButtons[i] = g_buttons[i] || ((native.buttons | native.pressed) & (1u << i));
     }
 
     unsigned char padButtons[5] = {};
-    PollGameInputGamepadAsMouse(padButtons);
+    if (g_oneClientView) PollOneClientPad(padButtons);
+    else PollGameInputGamepadAsMouse(padButtons);
 
     for (int i = 0; i < 5; ++i) {
         g_buttons[i] = (pointerButtons[i] | padButtons[i]) ? 1 : 0;
@@ -1780,8 +1921,9 @@ JNIEXPORT void JNICALL Java_org_lwjgl_opengl_WindowsDisplay_nUpdate(JNIEnv* env,
     // UWP composition needs the dispatcher pumped; GLFW does this in glfwPollEvents.
     PumpCoreDispatcher();
     PollMouseInput();
+    if (g_oneClientView) InjectIntoWindowsKeyboard(env); // Shift precedes quick-move clicks.
     InjectIntoWindowsMouse(env, mouse);
-    InjectIntoWindowsKeyboard(env);
+    if (!g_oneClientView) InjectIntoWindowsKeyboard(env);
 }
 
 JNIEXPORT void JNICALL Java_org_lwjgl_opengl_WindowsDisplay_nReshape(

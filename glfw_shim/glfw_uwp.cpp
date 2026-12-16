@@ -569,6 +569,7 @@ static bool g_controller_lb_down = false;
 static unsigned char g_controller_mouse_state[8] = {};
 static bool g_controller_rb_down = false;
 static bool g_cursorDisabled = true;
+static bool g_oneClientSdl = false;
 static int g_cursorMode = GLFW_CURSOR_DISABLED;
 static bool g_cursor_inside = false;
 static double g_cursor_x = 960.0;
@@ -2176,8 +2177,9 @@ static void RefreshWindowMetrics(bool fireCallbacks) {
 
     g_window_width = newWindowWidth;
     g_window_height = newWindowHeight;
-    g_menu_window_width = g_framebuffer_width;
-    g_menu_window_height = g_framebuffer_height;
+    // SDL mouse events are in window coordinates. Pylon handles pixel density.
+    g_menu_window_width = g_oneClientSdl ? newWindowWidth : g_framebuffer_width;
+    g_menu_window_height = g_oneClientSdl ? newWindowHeight : g_framebuffer_height;
     g_framebuffer_width = newFramebufferWidth;
     g_framebuffer_height = newFramebufferHeight;
     g_content_scale_x = newContentScaleX;
@@ -2391,7 +2393,7 @@ static bool CreateEglContext() {
     if (!wglb::Load(WglLoadDll, WglLogLine)) return false;
     if (!wglb::CreateContext(reinterpret_cast<HWND>(g_coreWindow.Get()))) return false;
     g_opengl32 = wglb::OpenGL32();
-    if (EnvFlagEnabled(L"MC_ONECLIENT_SDL")) {
+    if (g_oneClientSdl) {
         // WGL already bound this context. Sample Mesa's initial viewport before
         // SDL reports pixel dimensions to Pylon, as in the LWJGL2 path.
         g_eglContextThreadId = GetCurrentThreadId();
@@ -2442,6 +2444,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID) {
 extern "C" __declspec(dllexport) int glfwInit(void) {
     ShimLog("glfwInit");
     if (g_initialised) return GLFW_TRUE;
+    g_oneClientSdl = EnvFlagEnabled(L"MC_ONECLIENT_SDL");
     if (!AcquireCoreWindow()) return GLFW_FALSE;
     RefreshWindowMetrics(false);
     g_fake_window = {0x58574C47u, g_window_width, g_window_height, FALSE, NULL};
@@ -3576,6 +3579,10 @@ GLFWwindow* glfwCreateWindow(int w, int h, const char* title, GLFWmonitor*, GLFW
         return NULL;
     }
 
+    if (g_oneClientSdl) {
+        g_menu_window_width = g_window_width;
+        g_menu_window_height = g_window_height;
+    }
     g_fake_window.width = g_window_width;
     g_fake_window.height = g_window_height;
     g_vidmode.width = g_framebuffer_width;
@@ -3795,7 +3802,7 @@ extern "C" __declspec(dllexport) void glfwPollEvents(void) {
     if (!mouseCompanionActive && !g_gamepad_present) {
         PollCoreWindowPointerPosition();
     }
-    if (!mouseCompanionActive && g_cursorMode != GLFW_CURSOR_DISABLED) {
+    if (!g_oneClientSdl && !mouseCompanionActive && g_cursorMode != GLFW_CURSOR_DISABLED) {
         EnsureCoreWindowPointerCursor(true);
     }
     RefreshWindowMetrics(true);
