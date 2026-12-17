@@ -11,6 +11,8 @@ Play **Minecraft Java Edition on Xbox Series S and Series X** in Developer Mode.
 > [!IMPORTANT]
 > This fork of [Bandit Launcher by veroxsity / BanditVault](https://github.com/veroxsity/JavaUWP) publishes experimental builds. Back up your worlds before updating. You need Developer Mode, a network connection, free storage and a Microsoft account that owns Minecraft Java Edition. Xbox One is currently unsupported.
 
+**Using Fabric 1.20.1?** Choose the [OneClient x64 APPX](https://github.com/devaxto/JavaXbox/releases/download/oneclient-1.8.9-ornithe/BanditLauncher-oneclient-1.8.9-ornithe.appx). Version 1.0.0.23 of that package includes the server keyboard for OneClient 1.8.9 and Fabric 1.20.1 and 1.20.4. The 1.0.0.23 nightly omitted the Fabric 1.20.1 controller module. Install only one package.
+
 ## Get started
 
 1. Download the x64 APPX above. Install it through Xbox Device Portal in Developer Mode.
