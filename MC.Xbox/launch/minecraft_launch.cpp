@@ -1214,6 +1214,14 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     SetEnvironmentVariableW(L"MC_ONECLIENT_SDL", original ? L"1" : nullptr);
     if (oneClientLoader) {
         SeedOneClientVideoOptions(gameDir);
+        if (original) {
+            // PolyCompose renders through several offscreen targets. Keep Mesa
+            // validation and ordered draws until the compositor can present.
+            SetEnvironmentVariableW(L"glthread_nop_check_framebuffer_status", L"false");
+            SetEnvironmentVariableW(L"allow_draw_out_of_order", L"false");
+            SetEnvironmentVariableW(L"MESA_NO_ERROR", L"0");
+            WriteLog(L"OneClient SDL: ordered draws, real framebuffer checks, GL validation");
+        }
         SetEnvironmentVariableW(L"MC_LEGACY_OPENGL_CONTEXT", L"1");
         SetEnvironmentVariableW(L"MC_OPENGL_BASE_CONTEXT", L"1");
         WriteLog(original ? L"OneClient original: Pylon + Bandit SDL3 + Mesa"

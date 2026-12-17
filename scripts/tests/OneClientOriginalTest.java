@@ -32,6 +32,17 @@ public class OneClientOriginalTest {
         }
         if (!Class.forName("org.lwjgl.opengl.Display", false, loader).getDeclaredField("SDL")
                 .getType().getName().equals("pl.tomgirl.pylon.window.DisplaySdl")) throw new AssertionError("Wrong Display");
+        var replacement = Class.forName("org.polyfrost.polyplus.client.gui.MainMenuReplacement", true, loader);
+        var overlay = Class.forName("org.polyfrost.polyplus.client.lobby.StartupOverlay", true, loader);
+        if ((boolean)replacement.getMethod("enabled").invoke(null)
+                || (boolean)replacement.getMethod("replacesTitleScreen").invoke(null)
+                || (boolean)overlay.getMethod("enabled").invoke(null)) {
+            throw new AssertionError("PolyPlus started before OC button");
+        }
+        assertHandler(loader, replacement.getName(), "banditOpenOC");
+        var buttons = Class.forName("org.polyfrost.polyplus.client.gui.VanillaMenuButton", true, loader);
+        var entries = (java.util.List<?>)buttons.getMethod("legacyButtons", int.class).invoke(null, 640);
+        if (entries.size() != 1) throw new AssertionError("Missing OC button");
         var pending = FabricLoader.getInstance().getGameDir().resolve("config/bandit-original-pending");
         java.nio.file.Files.createDirectories(pending.getParent());
         java.nio.file.Files.createFile(pending);

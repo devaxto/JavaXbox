@@ -8,7 +8,45 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class OneClientUwp implements ClientModInitializer {
     public static final boolean ORIGINAL = Boolean.getBoolean("bandit.oneclient.original");
     private static int frames;
-    private static boolean menuLogged;
+    private static volatile boolean menuLogged;
+    private static boolean composeLogged;
+
+    public static void composeDrawn() {
+        if (composeLogged) return;
+        composeLogged = true;
+        menuLogged = true;
+        stage("OC menu");
+    }
+
+    // Sample only the client thread during a slow launch. No stack arguments,
+    // paths, URLs or player data are recorded. Never interrupt the game.
+    public static void watchStartup() {
+        stage("Prelaunch");
+        Thread client = Thread.currentThread();
+        var report = FabricLoader.getInstance().getGameDir().resolve("config/bandit-original-startup.txt");
+        Thread watcher = new Thread(() -> {
+            try {
+                Files.deleteIfExists(report);
+                for (int i = 1; i <= 6; i++) {
+                    Thread.sleep(20000);
+                    if (menuLogged || !client.isAlive()) return;
+                    StringBuilder trace = new StringBuilder("Startup +").append(i * 20).append("s\n");
+                    var stack = client.getStackTrace();
+                    for (int n = 0; n < Math.min(24, stack.length); n++) {
+                        trace.append(stack[n].getClassName()).append('.').append(stack[n].getMethodName()).append('\n');
+                    }
+                    Files.writeString(report, trace, java.nio.file.StandardOpenOption.CREATE,
+                            java.nio.file.StandardOpenOption.APPEND);
+                }
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+            } catch (IOException | SecurityException ex) {
+                System.err.println("[Bandit] Cannot capture startup trace: " + ex.getClass().getSimpleName());
+            }
+        }, "Bandit startup diagnostics");
+        watcher.setDaemon(true);
+        watcher.start();
+    }
 
     public static void stage(String label) {
         if (!ORIGINAL || frames >= 30) return;

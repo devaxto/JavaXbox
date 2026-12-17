@@ -11,7 +11,11 @@ Dopo un avvio interrotto o un aggiornamento dal vecchio Original, Bandit riparte
 
 Il launcher verifica i file di `runtime/oneclient-original.tsv` prima di passare i percorsi a Fabric. Il lockfile specifica la selezione ridotta in originalCore e le esclusioni in originalExclusions. In gioco premi **freccia su** sul controller o **Maiusc destro** sulla tastiera per aprire OneConfig. Il pannello Bandit resta nascosto.
 
+Original e Pack aprono prima il titolo di Minecraft senza la schermata di caricamento di PolyPlus. Puoi entrare direttamente da **Multiplayer** con le mod del profilo attive. Il pulsante **OC** in alto a destra apre la lobby di PolyPlus. La scelta iniziale del titolo vale per la sessione e non riscrive le preferenze salvate.
+
 ### Recupero
+
+Se il caricamento si blocca prima del menu, dopo 20 secondi il launcher prova a registrare ogni 20 secondi fino a sei campioni del thread di avvio in `config/bandit-original-startup.txt`. Il file rimane nel profilo al ritorno in Base. Contiene i nomi delle classi e dei metodi, senza argomenti o contenuti dei campi. Un blocco prima della fase Prelaunch può impedire la registrazione. Se vedi **Opening OC** al recupero, il titolo è stato superato e l’apertura della lobby è iniziata.
 
 Dopo un blocco chiudi Bandit con Menu → Esci e premi Play al riavvio. La riga **Last step** sotto il pannello chiuso indica l’ultima fase raggiunta durante il tentativo precedente. La dicitura Menu indica che il codice ha disegnato il menu, senza garantire che fosse visibile sulla TV.
 

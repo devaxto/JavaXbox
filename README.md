@@ -33,8 +33,10 @@ Open **OneClient [+] → Client / Render** to change mode. Fully quit and reopen
 | Mode | What loads | When to use it |
 | --- | --- | --- |
 | **Base** | Minecraft menus and the LWJGL2 UWP bridge | Start here to check input and server performance. |
-| **Original** | 14 JARs including PolyPlus, OneConfig and Pylon | Try the original interface. Press D-pad Up or Right Shift in game for OneConfig. |
+| **Original** | 14 JARs including PolyPlus, OneConfig and Pylon | Select **OC** at the top right of the Minecraft title screen for the original interface. Press D-pad Up or Right Shift in game for OneConfig. |
 | **Pack** | 78 of 80 JARs from the locked bundle | Test the wider mod set. SoundFix and Windows Priority Boost require unavailable desktop features. |
+
+Original and Pack start with the Minecraft title screen to avoid loading the Compose splash and lobby during startup. You can go straight to **Multiplayer** with the mods loaded, or select **OC** for PolyPlus.
 
 **Black screen after Play?** Quit Bandit from Xbox Home using **Menu → Quit**. Reopen it and press **Play** without selecting Original again. An interrupted startup triggers Base recovery. Check **Last step** and [the recovery guide](docs/ONECLIENT-1.8.9.md) if it repeats.
 
