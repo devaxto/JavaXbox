@@ -32,7 +32,8 @@ if (-not (Test-Path $MouseSupportLib)) {
     throw "mouse_support import library missing: $MouseSupportLib (build mouse_support before glfw)"
 }
 
-$env:INCLUDE = "$($tools.MsvcRoot)\include;" +
+$jni = Join-Path (Resolve-JavaHome) "include"
+$env:INCLUDE = "$jni;$jni\win32;" + "$($tools.MsvcRoot)\include;" +
                "${sdkRoot}Include\$sdkVer\ucrt;" +
                "${sdkRoot}Include\$sdkVer\shared;" +
                "${sdkRoot}Include\$sdkVer\um;" +

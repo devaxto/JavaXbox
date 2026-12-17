@@ -33,6 +33,10 @@ final class BanditControllerKeyboard {
     private BanditControllerKeyboard() {
     }
 
+    static boolean serverScreen(Screen screen) {
+        return banditvault.controllercore.ServerKeyboard.isServerScreen(screen);
+    }
+
     static boolean tick(Screen screen) {
         Object target = findTarget(screen);
         if (screen != activeScreen) {
@@ -45,7 +49,7 @@ final class BanditControllerKeyboard {
         }
         if (target != dismissedTarget) dismissedTarget = null;
         if (activeTarget == null) {
-            boolean automatic = target != null && (target instanceof AbstractSignEditScreen || screen instanceof ChatScreen);
+            boolean automatic = target != null && (target instanceof AbstractSignEditScreen || screen instanceof ChatScreen || serverScreen(screen));
             if (!automatic || target == dismissedTarget || !begin(target)) return false;
         }
 

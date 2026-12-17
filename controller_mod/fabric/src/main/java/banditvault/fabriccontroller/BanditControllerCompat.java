@@ -69,6 +69,11 @@ public final class BanditControllerCompat {
             return;
         }
 
+        if (banditvault.controllercore.ServerKeyboard.tick(client.field_1755)) {
+            releaseGameplayKeys(client, false);
+            if (poll()) finishFrame();
+            return;
+        }
         if (!poll()) {
             if (active) {
                 releaseGameplayKeys(client, client.field_1755 == null);

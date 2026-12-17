@@ -102,6 +102,7 @@ try {
     Ensure-Dir $classes, $tests
     $compat = Get-ProjectPath "oneclient_uwp/compat"
     $sources = @(Get-ChildItem (Join-Path $compat "src") -Filter "*.java" -Recurse | ForEach-Object { $_.FullName })
+    $sources += Get-ProjectPath "controller_mod/core/src/main/java/banditvault/controllercore/ServerKeyboard.java"
     & $javac --release 21 -proc:none -cp $javaClassPath -d $classes $sources
     if ($LASTEXITCODE -ne 0) { throw "OneClient render sources failed to compile." }
     $compatJar = Join-Path $probe "compat.jar"

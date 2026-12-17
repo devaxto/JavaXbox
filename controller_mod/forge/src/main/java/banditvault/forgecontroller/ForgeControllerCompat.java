@@ -91,6 +91,11 @@ public final class ForgeControllerCompat {
         }
         ensureMenuCursorMode(client);
 
+        if (banditvault.controllercore.ServerKeyboard.tick(client.f_91080_)) {
+            releaseGameplayKeys(client, false);
+            if (poll()) finishFrame();
+            return;
+        }
         if (!poll()) {
             if (!loggedNoGamepad || tickCount <= 5 || tickCount % 600 == 0) {
                 loggedNoGamepad = true;

@@ -81,7 +81,8 @@ public final class BanditControllerCompat {
         releaseRadialKey();
         if (!poll()) {
             releaseJavaKeyMappings();
-            BanditControllerKeyboard.close();
+            if (BanditControllerKeyboard.serverScreen(client.field_1755)) BanditControllerKeyboard.tick(client.field_1755);
+            else BanditControllerKeyboard.close();
             if (client.field_1755 instanceof BanditControllerRadialScreen) {
                 client.method_1507(null);
             }

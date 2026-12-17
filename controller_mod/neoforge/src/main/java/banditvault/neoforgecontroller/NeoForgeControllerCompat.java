@@ -89,6 +89,11 @@ public final class NeoForgeControllerCompat {
         ensureMenuCursorMode(client);
         releaseRadialKey();
 
+        if (banditvault.controllercore.ServerKeyboard.tick(NeoForgeClientApi.screen(client))) {
+            releaseGameplayKeys(client, false);
+            if (poll()) finishFrame();
+            return;
+        }
         if (!poll()) {
             releaseJavaKeyMappings();
             if (NeoForgeClientApi.screen(client) instanceof NeoForgeControllerRadialScreen) {

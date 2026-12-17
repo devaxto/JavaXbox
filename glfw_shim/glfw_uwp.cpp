@@ -18,6 +18,7 @@
 #include <windows.system.h>
 #include <windows.ui.core.h>
 #include <windows.graphics.display.h>
+#include <jni.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.UI.Core.h>
 #include <winrt/Windows.UI.Text.Core.h>
@@ -1302,12 +1303,15 @@ static void MarkBanditKeyboardEventHandled(IInspectable* args) {
 static bool CreateBanditKeyboardContext() {
     using namespace winrt::Windows::UI::Text::Core;
     if (g_banditKeyboardContext) return true;
-    if (!g_coreWindow || !BanditKeyboardSelfCheck()) {
+    if (!BanditKeyboardSelfCheck()) {
         ShimLog("Bandit keyboard unavailable: native self-check or CoreWindow failed");
         return false;
     }
     try {
-        winrt::copy_from_abi(g_banditKeyboardWindow, g_coreWindow.Get());
+        // LWJGL2 uses the keyboard exports without starting a second GLFW window.
+        if (g_coreWindow) winrt::copy_from_abi(g_banditKeyboardWindow, g_coreWindow.Get());
+        else g_banditKeyboardWindow = winrt::Windows::UI::Core::CoreWindow::GetForCurrentThread();
+        if (!g_banditKeyboardWindow) return false;
         auto manager = CoreTextServicesManager::GetForCurrentView();
         g_banditKeyboardContext = manager.CreateEditContext();
         g_banditKeyboardContext.InputPaneDisplayPolicy(CoreTextInputPaneDisplayPolicy::Manual);
@@ -1503,7 +1507,11 @@ extern "C" __declspec(dllexport) int banditKeyboardBegin(
             g_banditKeyboardFocusEntered = true;
         }
         NotifyBanditKeyboardChanged(0, oldLength, newLength, newSelectionStart, newSelectionEnd);
-        if (g_banditKeyboardPane) g_banditKeyboardPane.TryShow();
+        if (!g_banditKeyboardPane || (!g_banditKeyboardPane.TryShow() && !g_banditKeyboardPane.Visible())) {
+            EndBanditKeyboard(false);
+            ShimLog("InputPane declined keyboard, keeping hardware input");
+            return 0;
+        }
         ShimLog("Bandit native keyboard opened length=%d multiline=%d", newLength, multiline ? 1 : 0);
         return revision;
     } catch (...) {
@@ -1583,6 +1591,38 @@ extern "C" __declspec(dllexport) int banditKeyboardConsumeFlags() {
 
 extern "C" __declspec(dllexport) void banditKeyboardEnd() {
     EndBanditKeyboard(false);
+}
+
+// The LWJGL2 and Forge adapters share the same CoreText session as Fabric.
+extern "C" JNIEXPORT jint JNICALL Java_banditvault_controllercore_ServerKeyboard_begin(
+        JNIEnv* env, jclass, jstring value, jint limit) {
+    if (!value) return 0;
+    const jsize length = env->GetStringLength(value);
+    const jchar* text = env->GetStringChars(value, nullptr);
+    if (!text) return 0;
+    int revision = banditKeyboardBegin(reinterpret_cast<const wchar_t*>(text), length, 0, length, limit, 0);
+    env->ReleaseStringChars(value, text);
+    return revision;
+}
+
+extern "C" JNIEXPORT jstring JNICALL Java_banditvault_controllercore_ServerKeyboard_read(
+        JNIEnv* env, jclass, jintArray status) {
+    RefreshBanditKeyboardVisibility();
+    std::lock_guard<std::mutex> lock(g_banditKeyboardMutex);
+    const jint state[] = {g_banditKeyboardRevision, g_banditKeyboardFlags};
+    g_banditKeyboardFlags = 0;
+    env->SetIntArrayRegion(status, 0, 2, state);
+    if (env->ExceptionCheck()) return nullptr;
+    return env->NewString(reinterpret_cast<const jchar*>(g_banditKeyboardText.data()),
+                          static_cast<jsize>(g_banditKeyboardText.size()));
+}
+
+extern "C" JNIEXPORT void JNICALL Java_banditvault_controllercore_ServerKeyboard_end(JNIEnv*, jclass) {
+    banditKeyboardEnd();
+}
+
+extern "C" __declspec(dllexport) int banditKeyboardCaptureKey(int vk) {
+    return vk ? HandleBanditKeyboardKeyDown(static_cast<VirtualKey>(vk)) : BanditKeyboardCapturesInput();
 }
 
 static bool EnsureCoreWindowPointerCursor(bool visible) {
@@ -4669,7 +4709,7 @@ extern "C" __declspec(dllexport) const char* glfwGetGamepadName(int jid) {
     return result ? "Xbox Controller" : NULL;
 }
 extern "C" __declspec(dllexport) int  glfwGetGamepadState(int jid, GLFWgamepadstate* state) {
-    const bool result = state && IsSupportedJoystick(jid) && PollGameInputGamepad(false);
+    const bool result = state && (!g_oneClientSdl || !BanditKeyboardCapturesInput()) && IsSupportedJoystick(jid) && PollGameInputGamepad(false);
     LogGamepadQuery("glfwGetGamepadState", jid, result);
     if (!result) {
         return GLFW_FALSE;

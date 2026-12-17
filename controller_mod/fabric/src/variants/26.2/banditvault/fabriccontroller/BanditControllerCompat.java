@@ -83,7 +83,8 @@ public final class BanditControllerCompat {
         releaseRadialKey();
         if (!poll()) {
             releaseJavaKeyMappings();
-            BanditControllerKeyboard.close();
+            if (BanditControllerKeyboard.serverScreen(FabricClientApi.screen(client))) BanditControllerKeyboard.tick(FabricClientApi.screen(client));
+            else BanditControllerKeyboard.close();
             if (FabricClientApi.screen(client) instanceof BanditControllerRadialScreen) {
                 FabricClientApi.setScreen(client, null);
             }

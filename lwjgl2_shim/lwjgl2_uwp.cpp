@@ -1133,6 +1133,17 @@ void QueueChar(int codepoint, bool repeat) {
 
 void ApplyAbsolute(int x, int y);
 
+static bool ServerKeyboardCaptures(int vk = 0) {
+    if (!g_oneClientView) return false;
+    using Capture = int (*)(int);
+    static Capture capture = nullptr;
+    if (!capture) {
+        HMODULE glfw = GetModuleHandleW(L"glfw.dll");
+        if (glfw) capture = reinterpret_cast<Capture>(GetProcAddress(glfw, "banditKeyboardCaptureKey"));
+    }
+    return capture && capture(vk);
+}
+
 bool InstallInputHooks(ICoreWindow* window) {
     if (!window) return false;
     if (g_keyboardHooksInstalled && g_coreWindow.Get() == window) return true;
@@ -1148,6 +1159,7 @@ bool InstallInputHooks(ICoreWindow* window) {
                 args->get_VirtualKey(&vk);
                 args->get_KeyStatus(&status);
                 const int virt = static_cast<int>(vk);
+                if (ServerKeyboardCaptures(virt)) return S_OK;
                 if (virt > 0 && virt < 256) g_padOwnedKey[virt] = 0; // keyboard wins
                 QueueVirtualKey(
                     virt,
@@ -1178,6 +1190,7 @@ bool InstallInputHooks(ICoreWindow* window) {
             [](ICoreWindow*, ICharacterReceivedEventArgs* args) -> HRESULT {
                 if (!args) return S_OK;
                 UINT32 code = 0;
+                if (ServerKeyboardCaptures()) return S_OK;
                 args->get_KeyCode(&code);
                 QueueChar(static_cast<int>(code), false);
                 return S_OK;
@@ -1361,7 +1374,7 @@ void PollCompanionMouse() {
 void PollOneClientPad(unsigned char padButtons[5]) {
     ComPtr<IGameInputReading> reading;
     GameInputGamepadState state = {};
-    const bool connected = EnsureGameInput() &&
+    const bool connected = !ServerKeyboardCaptures() && EnsureGameInput() &&
         SUCCEEDED(g_gameInput->GetCurrentReading(GameInputKindGamepad, nullptr, reading.GetAddressOf())) &&
         reading && reading->GetGamepadState(&state);
     if (!connected && !g_pad.connected) return;

@@ -37,6 +37,7 @@ if (-not (Test-Path $javac)) { throw "javac.exe not found at $javac" }
 Remove-Item -Recurse -Force $buildRoot -ErrorAction SilentlyContinue
 Ensure-Dir $classesDir, $OutputDir
 $sources = @(Get-ChildItem $src -Recurse -Filter "*.java" | ForEach-Object { $_.FullName })
+$sources += Get-ProjectPath "controller_mod/core/src/main/java/banditvault/controllercore/ServerKeyboard.java"
 & $javac --release 21 -proc:none -cp "$loaderJar;$mixinJar" -d $classesDir $sources
 if ($LASTEXITCODE -ne 0) { throw "OneClient UWP compat mod compile failed." }
 

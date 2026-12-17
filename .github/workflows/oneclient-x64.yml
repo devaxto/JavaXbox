@@ -141,7 +141,6 @@ jobs:
             throw "Package.appxmanifest Identity Version must have four numeric fields."
           }
 
-          $tag = "oneclient-1.8.9-ornithe"
           $base = "$($parts[0]).$($parts[1]).$($parts[2])"
           $revision = 1
           $repo = $env:GITHUB_REPOSITORY
@@ -152,21 +151,24 @@ jobs:
             "X-GitHub-Api-Version" = "2022-11-28"
           }
 
-          try {
-            $release = Invoke-RestMethod -Method Get -Uri "$apiBase/repos/$repo/releases/tags/$tag" -Headers $headers
-            if ($release.body -match 'Package version:\s+(\d+)\.(\d+)\.(\d+)\.(\d+)') {
-              $previousBase = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
-              if ($previousBase -eq $base) {
-                $revision = [int]$Matches[4] + 1
+          # Both channels upgrade the same installed package.
+          foreach ($channel in @("nightly", "oneclient-1.8.9-ornithe")) {
+            try {
+              $release = Invoke-RestMethod -Method Get -Uri "$apiBase/repos/$repo/releases/tags/$channel" -Headers $headers
+              if ($release.body -match 'Package version:\s+(\d+)\.(\d+)\.(\d+)\.(\d+)') {
+                $previousBase = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
+                if ($previousBase -eq $base) {
+                  $revision = [Math]::Max($revision, ([int]$Matches[4] + 1))
+                }
               }
-            }
-          } catch {
-            $statusCode = $null
-            if ($_.Exception.Response) {
-              $statusCode = [int]$_.Exception.Response.StatusCode
-            }
-            if ($statusCode -ne 404) {
-              throw
+            } catch {
+              $statusCode = $null
+              if ($_.Exception.Response) {
+                $statusCode = [int]$_.Exception.Response.StatusCode
+              }
+              if ($statusCode -ne 404) {
+                throw
+              }
             }
           }
 
@@ -270,6 +272,10 @@ jobs:
           $tools = Resolve-VSTools
           $dumpbin = Join-Path (Split-Path $tools.ClExe) "dumpbin.exe"
           & $dumpbin /dependents "$nativeDir\SDL3.dll" "$nativeDir\glfw.dll"
+          $exports = & $dumpbin /exports "$nativeDir\glfw.dll" | Out-String
+          foreach ($symbol in @("banditKeyboardCaptureKey", "Java_banditvault_controllercore_ServerKeyboard_begin", "Java_banditvault_controllercore_ServerKeyboard_read", "Java_banditvault_controllercore_ServerKeyboard_end")) {
+            if (!$exports.Contains($symbol)) { throw "Missing server keyboard export $symbol" }
+          }
           $vs = (Resolve-Path "$($tools.MsvcRoot)\..\..\..").Path
           $sdk = Join-Path ([Environment]::GetFolderPath("ProgramFilesX86")) "Microsoft SDKs"
           $framework = Get-ChildItem -Path $vs,$sdk -Filter Microsoft.VCLibs.x64.14.00.appx -Recurse -File -ErrorAction SilentlyContinue |

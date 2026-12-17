@@ -15,7 +15,7 @@ public class OneClientRenderTest {
         if (!System.getProperty("bandit.oneclient.renderActive", "BASE").equals(mode) || Files.exists(pending) == base)
             throw new AssertionError("Render plugin inactive");
         var handlers = new HashSet<String>();
-        for (String id : new String[]{"03140863", "24410359", "29058632", "85740840", "24384787",
+        for (String id : new String[]{"82860087", "10350466", "03140863", "24410359", "29058632", "85740840", "24384787",
                 "42232651", "93577926", "37925375", "71252617", "51094326", "16155876", "97866173",
                 "94760802", "92437228", "93396801", "47540058", "30731159", "14917579"}) {
             var target = Class.forName("net.minecraft.unmapped.C_" + id, false, loader);

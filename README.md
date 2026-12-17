@@ -1,74 +1,44 @@
-# Bandit Launcher
+# JavaXbox · Bandit Launcher
 
-![Pre release](https://img.shields.io/badge/status-pre%20release-2ea44f)
-![Xbox Developer Mode](https://img.shields.io/badge/platform-Xbox%20Developer%20Mode-107c10)
-![UWP](https://img.shields.io/badge/app-UWP-0078d4)
-![Minecraft Java](https://img.shields.io/badge/Minecraft-Java%20Edition-62b47a)
-![Fabric](https://img.shields.io/badge/loader-Fabric-f6c344)
-![NeoForge](https://img.shields.io/badge/loader-NeoForge-f16436)
-![Forge](https://img.shields.io/badge/loader-Forge-e04e39)
+[![Nightly build](https://github.com/devaxto/JavaXbox/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/devaxto/JavaXbox/actions/workflows/nightly.yml)
+![Xbox Series S and X](https://img.shields.io/badge/Xbox-Series%20S%20%7C%20X-107c10)
+![Developer Mode](https://img.shields.io/badge/Developer%20Mode-UWP-0078d4)
 
-Bandit Launcher brings **Minecraft Java Edition** to **Xbox Developer Mode**. It is a UWP app that signs you in with your Microsoft account, verifies that you own Java Edition, downloads the official game files you need, and launches Minecraft with Fabric, Forge, or NeoForge inside the Xbox app sandbox.
+Play **Minecraft Java Edition on Xbox Series S and Series X** in Developer Mode. Bandit signs you in with Microsoft, checks ownership and downloads the official game files. Keep separate profiles for modern modpacks and OneClient 1.8.9.
 
-Join our discord [here](https://discord.gg/XTFYUKbG7g)
+**[Download the nightly APPX](https://github.com/devaxto/JavaXbox/releases/download/nightly/BanditLauncher-nightly.appx)** · [SHA-256](https://github.com/devaxto/JavaXbox/releases/download/nightly/BanditLauncher-nightly.sha256) · [Release notes](https://github.com/devaxto/JavaXbox/releases/tag/nightly) · [Build from source](docs/BUILDING.md)
 
-This is a real pre release build. The launcher is playable, supports multiple Minecraft versions and loaders, can install compatible mods and modpacks from Modrinth, and includes active fixes for Xbox input, graphics, Java, and filesystem behavior.
+> [!IMPORTANT]
+> This fork of [Bandit Launcher by veroxsity / BanditVault](https://github.com/veroxsity/JavaUWP) publishes experimental builds. Back up your worlds before updating. You need Developer Mode, a network connection, free storage and a Microsoft account that owns Minecraft Java Edition. Xbox One is currently unsupported.
 
-## Who This Is For
+## Get started
 
-Bandit Launcher is aimed at people who already use **Xbox Developer Mode** and want to run **Minecraft Java Edition** on their console with legitimate Microsoft sign in.
+1. Download the x64 APPX above. Install it through Xbox Device Portal in Developer Mode.
+2. Open **Bandit Launcher**. Go to [microsoft.com/link](https://www.microsoft.com/link) on a second device and enter the code shown on your console.
+3. Choose a profile and a Minecraft version. Start with **Fabric** for modern Minecraft or **OneClient 1.8.9 → Base** for legacy servers.
+4. Press **Play** and let the first download finish. The launcher fetches the game, loader, libraries and assets for that profile.
 
-You should be comfortable with:
+## Add a multiplayer server
 
-- Installing and sideloading UWP apps in Developer Mode.
-- Waiting through a first launch download of official Minecraft files.
-- Early software that may change between builds.
+Open **Multiplayer → Add Server**. Select **Server Name** with **A** and enter a label on the Xbox keyboard. Select **Server Address** and enter the host, including the port if required, for example `play.example.org:25565`. Choose **Done** to save. Select the saved entry and choose **Join Server**.
 
-**Xbox Series S and Series X** are the only supported consoles. Xbox One was dropped and is planned to return later as its own separate target.
+The keyboard opens when a supported field receives focus. Close it before navigating the menu. A physical keyboard remains available if Xbox declines the on-screen keyboard. The new server input path targets OneClient 1.8.9, Fabric 1.20.x and the other bundled controller adapters. Modded screens with custom text fields may need separate support. Console verification is pending.
 
-## Requirements
+## OneClient 1.8.9
 
-- An Xbox console in **Developer Mode**.
-- A **Microsoft account that owns Minecraft Java Edition**.
-- A network connection for sign in and for downloading official game files on first launch (and when adding new versions).
-- Enough free storage on the console for Minecraft libraries, assets, profiles, mods, and saves.
+Open **OneClient [+] → Client / Render** to change mode. Fully quit and reopen Bandit after switching.
 
-Bandit Launcher does not provide offline play, cracked accounts, or alternate launch paths that skip Microsoft authentication or ownership checks.
+| Mode | What loads | When to use it |
+| --- | --- | --- |
+| **Base** | Minecraft menus and the LWJGL2 UWP bridge | Start here to check input and server performance. |
+| **Original** | 14 JARs including PolyPlus, OneConfig and Pylon | Try the original interface. Press D-pad Up or Right Shift in game for OneConfig. |
+| **Pack** | 78 of 80 JARs from the locked bundle | Test the wider mod set. SoundFix and Windows Priority Boost require unavailable desktop features. |
 
-## Getting Bandit Launcher
+**Black screen after Play?** Quit Bandit from Xbox Home using **Menu → Quit**. Reopen it and press **Play** without selecting Original again. An interrupted startup triggers Base recovery. Check **Last step** and [the recovery guide](docs/ONECLIENT-1.8.9.md) if it repeats.
 
-Pre release packages are built from this repository. If you are building or testing with the project, see [docs/BUILDING.md](docs/BUILDING.md) for the full setup guide.
-
-Automated **nightly** packages are published to the [nightly release](https://github.com/veroxsity/JavaUWP/releases/tag/nightly) when relevant source changes land on `main`. These are testing builds, not a final public release.
-
-
-**Important:** Redistribution of generated APPX packages, including nightly builds, is not permitted without prior written permission. Videos, streams, screenshots, reviews, benchmarks, and tutorials are allowed under the creator rules in [LICENSE](LICENSE) and [docs/LEGAL.md](docs/LEGAL.md).
-
-Video guide: https://youtu.be/ATHiVaBenY8?si=pI26aQlDJtspbc4R
-
-## First Launch
-
-1. Install the signed APPX on your Xbox in Developer Mode.
-2. Open **Bandit Launcher**.
-3. If you are not signed in yet, the launcher shows a **Microsoft device code** screen. On another device, open [microsoft.com/link](https://www.microsoft.com/link), enter the code, and sign in with the account that owns Minecraft Java Edition.
-4. After sign in, the launcher verifies Xbox and Minecraft Services ownership.
-5. Choose or create a **profile** and pick a **launch target** (Minecraft version + loader).
-6. On first play for that target, the launcher downloads official Minecraft, loader, and asset files into the app's storage. This can take a while.
-7. Press **Play**. Minecraft starts inside the same UWP process using the packaged Java runtime and graphics stack.
-
-From the main menu you can also browse mods, repair downloads, start **Remote Files**, view logs, and sign out.
-
-## Pre Release Status
-
-Bandit Launcher is built for testers who are comfortable with Xbox Developer Mode and early software. Current builds are meant to be used, tested, and improved, but they are not the final public release yet.
+[Supported targets](#supported-targets) · [Profiles](#profiles) · [Remote Files](#remote-files) · [Storage](#persistent-storage) · [Known issues](#known-issues) · [License](#license-and-ownership)
 
 ## Supported Targets
-
-A launch target is a playable combination of:
-
-```text
-minecraft version + loader + loader version
-```
 
 | Target | State | Notes |
 | --- | --- | --- |
@@ -81,7 +51,7 @@ minecraft version + loader + loader version
 | `1.20.1 + Forge 47.4.20` | Experimental | Initial Forge provider with bundled controller mod. Uses Java 21. |
 | `1.19.2 + Fabric 0.14.25` | Testing | Base game and controller support have been tested. Uses Java 21. |
 | `1.16.5 + Fabric 0.14.25` | Testing | Legacy target under active validation. Uses Java 21 and the built in controller layer. |
-| `1.8.9 + Fabric/Ornithe 0.20.1` | Experimental | OneClient 1.8.9 Ornithe on Java 25 with the Soar LWJGL2 UWP shim. Pylon/SDL3 is skipped on Xbox. See [docs/ONECLIENT-1.8.9.md](docs/ONECLIENT-1.8.9.md). |
+| `1.8.9 + Fabric/Ornithe 0.20.1` | Experimental | OneClient 1.8.9 Ornithe on Java 25 with LWJGL2 in Base and Pylon/SDL3 in Original and Pack. See [docs/ONECLIENT-1.8.9.md](docs/ONECLIENT-1.8.9.md). |
 
 Other catalog entries (additional Forge versions, older vanilla targets, and future loaders) may appear in the launcher before their launch providers are finished. Fabric is the most mature path today; NeoForge and Forge 1.20.1 are experimental.
 
@@ -121,7 +91,7 @@ Other catalog entries (additional Forge versions, older vanilla targets, and fut
 - Native USB mouse when the Xbox delivers GameInput mouse readings to the app (no companion required).
 - GameInput based controller support through the GLFW shim.
 - Bundled Bandit controller layer for every supported Fabric target from `1.16.5` through `1.21.11`, `1.20.1` Forge, and `1.21.1` NeoForge.
-- Xbox controls for OneClient 1.8.9 mapped in the Bandit SDL3 CoreWindow driver (not Yarn mixins).
+- Shared OneClient controller mappings across LWJGL2 and SDL3.
 - Shared controller settings at `config/bandit-controller.properties` (deadzones, look speed, toggle crouch/sprint).
 
 **Diagnostics and file access**
@@ -247,7 +217,7 @@ These are the main areas still being worked on for the pre release:
 - Chunk loading can still be choppy on some older versions.
 - Some Java diagnostics may warn because the sandbox does not look like desktop Windows.
 - Legacy graphics and controller support are still being tuned.
-- OneClient 1.8.9 Ornithe is experimental. Xbox boots with the LWJGL2 UWP shim, not Pylon. Overlay mods are skipped. See [docs/ONECLIENT-1.8.9.md](docs/ONECLIENT-1.8.9.md).
+- OneClient 1.8.9 Ornithe is experimental. Original and Pack can stall during startup. Base is the recovery mode. See [docs/ONECLIENT-1.8.9.md](docs/ONECLIENT-1.8.9.md).
 
 ## Videos And Streaming
 

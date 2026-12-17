@@ -19,6 +19,11 @@ public class OneClientOriginalTest {
                 "org.lwjgl.opengl.GL11", "org.lwjgl.sdl.SDLVideo"}) {
             Class.forName(name, false, loader).getDeclaredMethods();
         }
+        assertHandler(loader, "net.minecraft.unmapped.C_82860087", "banditServerKeyboard");
+        assertHandler(loader, "net.minecraft.unmapped.C_10350466", "banditServerKeyboard");
+        assertHandler(loader, "org.polyfrost.polyplus.client.gui.serveredit.ServerEditForm", "banditOpenForm");
+        assertHandler(loader, "org.polyfrost.polyplus.client.gui.lobbyshell.LobbyShell", "banditCloseForm");
+        Class.forName("org.polyfrost.polyplus.client.gui.serveredit.ServerEditDialogKt", false, loader).getDeclaredMethod("fieldValue", String.class);
         assertHandler(loader, "pl.tomgirl.pylon.window.DisplaySdl", "banditKeepNativeAllocator");
         assertHandler(loader, "net.minecraft.unmapped.C_16155876", "banditOriginalFramebuffer");
         assertHandler(loader, "net.minecraft.unmapped.C_95462098", "polyplus$replaceMainMenu");

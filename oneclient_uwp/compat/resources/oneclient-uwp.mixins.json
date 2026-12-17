@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "banditvault.oneclient.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["SkinImageMixin", "LayeredTextureMixin", "SoundSourcesMixin", "MenuMixin", "OriginalMenuMixin", "HudMixin", "CpuMixin", "FramebufferMixin", "PylonSdlMixin", "DisplayTimingMixin"],
+  "client": ["SkinImageMixin", "LayeredTextureMixin", "SoundSourcesMixin", "MenuMixin", "ServerScreenMixin", "ServerEditFormMixin", "LobbyShellMixin", "OriginalMenuMixin", "HudMixin", "CpuMixin", "FramebufferMixin", "PylonSdlMixin", "DisplayTimingMixin"],
   "injectors": { "defaultRequire": 1 }
 }

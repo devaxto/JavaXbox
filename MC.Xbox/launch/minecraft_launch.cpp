@@ -1422,6 +1422,7 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
     // hsperfdata is mmapped and rewritten every collection, on console storage that is a frame hitch
     vmOptionStorage.push_back("-XX:+PerfDisableSharedMem");
     if (!java8Runtime) {
+        vmOptionStorage.push_back("-Dbandit.keyboard.library=" + w2a(fwd(oneClientLoader ? packagedNativesDir + L"\\glfw.dll" : lwjglGlfwDll)));
         vmOptionStorage.push_back("--enable-native-access=ALL-UNNAMED");
         vmOptionStorage.push_back("--add-opens=jdk.zipfs/jdk.nio.zipfs=ALL-UNNAMED");
         const std::wstring selectedJavaBasePatchName =
